@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Покер с нуля — курс-путь</title>
+<style>
+:root{
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1d2430; --line:#2d3644;
+  --felt:#1a5c3a; --green:#2ea36b; --green2:#38d987;
+  --gold:#d4a94e; --gold2:#f0c869;
+  --red:#e05252; --blue:#5aa2e0; --text:#dfe6ee; --dim:#8b97a5;
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:var(--green2)}
+.layout{display:flex;min-height:100vh}
+/* ---------- sidebar ---------- */
+#sidebar{width:300px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;overflow-y:auto}
+#sidebar h1{font-size:19px;color:var(--gold2);margin-bottom:2px}
+#sidebar .sub{font-size:12px;color:var(--dim);margin-bottom:16px}
+#progressWrap{background:var(--bg3);border-radius:8px;height:10px;overflow:hidden;margin-bottom:6px}
+#progressBar{height:100%;width:0%;background:linear-gradient(90deg,var(--felt),var(--green2));transition:width .4s}
+#progressText{font-size:12px;color:var(--dim);margin-bottom:14px}
+.lvl{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);margin:14px 4px 6px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--text);margin-bottom:2px;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3)}
+.nav-item.active{background:var(--bg3);border-color:var(--green);color:#fff}
+.nav-item.locked{opacity:.42;cursor:not-allowed}
+.nav-item .done{margin-left:auto;color:var(--green2);font-size:13px;visibility:hidden}
+.nav-item.completed .done{visibility:visible}
+.nav-item .lockIco{margin-left:auto;font-size:12px}
+#unlockAll{font-size:11.5px;color:var(--dim);margin-top:14px;display:block;cursor:pointer;text-decoration:underline}
+/* ---------- main ---------- */
+#main{flex:1;padding:36px clamp(20px,5vw,72px);max-width:920px}
+.module{display:none;animation:fade .35s}
+.module.visible{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lmeta{font-size:12.5px;color:var(--dim);letter-spacing:.4px;margin-bottom:8px}
+.module h2{font-size:27px;margin-bottom:12px;color:#fff}
+.hook{border-left:4px solid var(--gold);background:rgba(212,169,78,.07);padding:13px 16px;border-radius:8px;margin-bottom:22px;font-size:15.5px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:18px}
+.card h3{font-size:18px;color:var(--gold2);margin-bottom:10px}
+.card h4{font-size:15px;color:var(--green2);margin:14px 0 6px}
+.card p{margin-bottom:11px}
+.card ul,.card ol{margin:0 0 11px 22px}
+.card li{margin-bottom:7px}
+table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg3);color:var(--gold2);font-weight:600}
+tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.warn{border-left:4px solid var(--red);background:rgba(224,82,82,.08);padding:13px 16px;border-radius:8px;margin:12px 0;font-size:14px}
+.tip{border-left:4px solid var(--green);background:rgba(46,163,107,.08);padding:13px 16px;border-radius:8px;margin:12px 0;font-size:14px}
+.ex{border:1px dashed var(--gold);border-radius:10px;padding:16px 18px;margin:12px 0;background:rgba(212,169,78,.04)}
+.ex .exTitle{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold2);margin-bottom:8px}
+.src{font-size:12px;color:var(--dim);margin-top:6px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg3);border:1px solid var(--line);color:var(--dim);margin-left:6px;vertical-align:middle}
+/* ---------- термины-тултипы ---------- */
+.term{border-bottom:1px dotted var(--gold);cursor:help;position:relative;color:var(--gold2)}
+.term:hover::after,.term:focus::after{content:attr(data-d);position:absolute;bottom:130%;left:50%;transform:translateX(-50%);background:#0a0e14;border:1px solid var(--gold);padding:9px 13px;border-radius:8px;width:270px;font-size:13px;color:var(--text);z-index:9;line-height:1.5;font-weight:400;text-align:left}
+/* ---------- игральные карты ---------- */
+.pcard{display:inline-flex;align-items:center;justify-content:center;background:#f4f1e8;border-radius:5px;padding:2px 7px;margin:0 2px;font-weight:700;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.5);vertical-align:middle;font-family:"SF Mono",Menlo,monospace}
+.pcard.s{color:#1c1c1e}.pcard.h{color:#c62828}.pcard.d{color:#1565c0}.pcard.c{color:#2e7d32}
+.board{margin:8px 0;font-size:15px}
+/* ---------- quiz ---------- */
+.quiz{background:var(--bg2);border:1px solid var(--gold);border-radius:var(--radius);padding:22px 24px;margin:26px 0 18px}
+.quiz>h3{color:var(--gold2);font-size:17px;margin-bottom:4px}
+.quiz>.qNote{font-size:12.5px;color:var(--dim);margin-bottom:14px}
+.q{margin-bottom:20px;padding-bottom:16px;border-bottom:1px dashed var(--line)}
+.q:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.q p.qq{font-weight:600;margin-bottom:10px}
+.q .repeat{font-size:11px;color:var(--blue);letter-spacing:.5px;text-transform:uppercase}
+.q button.opt{display:block;width:100%;text-align:left;background:var(--bg3);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 13px;margin-bottom:7px;cursor:pointer;font-size:14px;font-family:inherit}
+.q button.opt:hover{border-color:var(--green)}
+.q button.opt.correct{border-color:var(--green2);background:rgba(46,163,107,.18)}
+.q button.opt.wrong{border-color:var(--red);background:rgba(224,82,82,.14)}
+.q .exp{display:none;font-size:13.5px;color:var(--dim);background:var(--bg3);border-radius:8px;padding:10px 13px;margin-top:6px}
+.q.answered .exp{display:block}
+.q .retry{display:none;background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:6px 14px;margin-top:8px;cursor:pointer;font-size:13px;font-family:inherit}
+.q.failed .retry{display:inline-block}
+/* ---------- walkthrough разбора раздач ---------- */
+.wt{background:var(--bg2);border:1px solid var(--blue);border-radius:var(--radius);padding:22px 24px;margin:18px 0}
+.wt .wtHead{font-size:13px;color:var(--blue);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.wt .wtBoard{background:var(--felt);border-radius:10px;padding:14px 16px;margin-bottom:12px;min-height:52px}
+.wt .wtBoard .lbl{font-size:11px;color:rgba(255,255,255,.65);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.wt .wtInfo{font-size:13px;color:var(--dim);margin-bottom:10px}
+.wt .wtLog p{margin-bottom:10px;font-size:15px}
+.wt .wtLog p.new{animation:fade .4s}
+.wt .wtQ{border:1px dashed var(--gold);border-radius:10px;padding:14px 16px;margin:10px 0}
+.wt .wtQ .qq{font-weight:600;margin-bottom:9px}
+.wt .wtQ button{display:block;width:100%;text-align:left;background:var(--bg3);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.wt .wtQ button:hover{border-color:var(--gold)}
+.wt .wtQ button.correct{border-color:var(--green2);background:rgba(46,163,107,.18)}
+.wt .wtQ button.wrong{border-color:var(--red);background:rgba(224,82,82,.14)}
+.wt .wtQ .exp{display:none;font-size:13.5px;color:var(--dim);margin-top:6px}
+.wt .wtNext{background:var(--felt);color:#fff;border:1px solid var(--green);border-radius:8px;padding:9px 22px;cursor:pointer;font-family:inherit;font-size:14px;margin-top:6px}
+.wt .wtNext:disabled{opacity:.4;cursor:not-allowed}
+.wt .moral{border-left:4px solid var(--blue);background:rgba(90,162,224,.08);padding:13px 16px;border-radius:8px;margin-top:12px;font-size:14.5px;display:none}
+/* ---------- прочее ---------- */
+#posBtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#posBtns button{background:var(--bg3);border:1px solid var(--line);color:var(--text);padding:7px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-family:inherit}
+#posBtns button.active{border-color:var(--gold);color:var(--gold2)}
+#rangeGrid{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;max-width:620px}
+#rangeGrid div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,1vw,12px);border-radius:4px;background:var(--bg3);color:var(--dim);user-select:none}
+#rangeGrid div.in{background:var(--felt);color:#fff;font-weight:600}
+#rangeGrid div.pair{outline:1px solid rgba(212,169,78,.45)}
+#rangeInfo{font-size:13px;color:var(--dim);margin-top:10px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:14px 0}
+.calc label{font-size:13px;color:var(--dim);display:block;margin-bottom:4px}
+.calc input{width:100%;background:var(--bg3);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 12px;font-size:15px;font-family:inherit}
+.stat{display:inline-block;background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:6px 8px 6px 0}
+.stat .v{font-size:22px;color:var(--gold2);font-weight:700}
+.stat .l{font-size:12px;color:var(--dim)}
+#flash{max-width:560px;margin:0 auto;text-align:center}
+#flashCard{background:var(--bg2);border:1px solid var(--gold);border-radius:16px;min-height:190px;display:flex;align-items:center;justify-content:center;padding:28px;font-size:19px;cursor:pointer;margin-bottom:16px}
+#flashCard.back{border-color:var(--green2);font-size:16px;color:var(--green2)}
+#flash .ctrl{display:flex;gap:10px;justify-content:center}
+#flash .ctrl button{background:var(--bg3);border:1px solid var(--line);color:var(--text);padding:9px 20px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px}
+#flashCount{font-size:12px;color:var(--dim);margin-top:10px}
+.completeBtn{background:var(--felt);color:#fff;border:1px solid var(--green);border-radius:10px;padding:12px 26px;font-size:15px;cursor:pointer;font-family:inherit;margin:8px 0 14px}
+.completeBtn:disabled{opacity:.45;cursor:not-allowed}
+.completeBtn.done{background:var(--bg3);color:var(--green2)}
+.gateNote{font-size:12.5px;color:var(--dim);margin-bottom:40px}
+.navRow{display:flex;justify-content:space-between;margin-top:6px}
+.navRow button{background:var(--bg3);border:1px solid var(--line);color:var(--text);padding:9px 18px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px}
+.gloss dt{color:var(--gold2);font-weight:600;margin-top:12px}
+.gloss dd{margin-left:0;color:var(--text);font-size:14.5px}
+@media(max-width:860px){
+  .layout{flex-direction:column}
+  #sidebar{width:100%;height:auto;position:static}
+  .term:hover::after,.term:focus::after{left:0;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="sidebar">
+  <h1>♠ Покер с нуля</h1>
+  <div class="sub">Курс-путь · 5 уровней · 22 урока · собран 07.07.2026 по deep-research (16 агентов, 3 волны)</div>
+  <div id="progressWrap"><div id="progressBar"></div></div>
+  <div id="progressText"></div>
+
+  <div class="lvl">Уровень 1 · Первые шаги</div>
+  <div class="nav-item" data-l="l11">1.1 Как устроена раздача<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l12">1.2 Что бьёт что<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l13">1.3 Разбор: блеф века<span class="done">✓</span></div>
+
+  <div class="lvl">Уровень 2 · Решения, а не карты</div>
+  <div class="nav-item" data-l="l21">2.1 Позиция<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l22">2.2 Цена решения<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l23">2.3 Ауты: правило 4 и 2<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l24">2.4 Разбор: блеф с 7-хай<span class="done">✓</span></div>
+
+  <div class="lvl">Уровень 3 · Своя стратегия</div>
+  <div class="nav-item" data-l="l31">3.1 Стартовые руки<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l32">3.2 Агрессия<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l33">3.3 Типы соперников<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l34">3.4 Разбор: война нервов<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l35">3.5 Турниры и ICM<span class="done">✓</span></div>
+
+  <div class="lvl">Уровень 4 · Деньги и голова</div>
+  <div class="nav-item" data-l="l41">4.1 Банкролл<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l42">4.2 Дисперсия<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l43">4.3 Тильт<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l44">4.4 Кейс: −$20 000 000<span class="done">✓</span></div>
+
+  <div class="lvl">Уровень 5 · Путь профи</div>
+  <div class="nav-item" data-l="l51">5.1 Профессия в числах<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l52">5.2 Как учатся лучшие<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l53">5.3 Закон: твоя Варшава<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l54">5.4 Твой план<span class="done">✓</span></div>
+  <div class="nav-item" data-l="l55">5.5 Библиотека<span class="done">✓</span></div>
+
+  <div class="lvl">Всегда открыто</div>
+  <div class="nav-item" data-l="gl">📖 Глоссарий<span class="done">✓</span></div>
+  <div class="nav-item" data-l="fc">🃏 Флеш-карты<span class="done">✓</span></div>
+
+  <span id="unlockAll">открыть все уровни без гейтов</span>
+</aside>
+<main id="main">
+
+<!-- ============ 1.1 ============ -->
+<section class="module" id="l11">
+  <div class="lmeta">Уровень 1 · Урок 1 из 3 · ⏱ ~8 минут</div>
+  <h2>Как устроена раздача</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Покер — не игра в карты. Это игра в решения при неполной информации, где карты — просто источник неопределённости. Чтобы принимать решения, сначала нужно увидеть «сцену»: кто, когда и за что борется.</p>
+
+  <div class="card">
+    <h3>Сцена: стол, фишки и зачем вообще ставить</h3>
+    <p>За столом обычно 6 человек. У каждого — две свои карты, которые видит только он. Задача — забрать <span class="term" tabindex="0" data-d="Все фишки, поставленные игроками в текущей раздаче. Лежат в центре стола, достаются победителю.">банк</span>: либо показав лучшую комбинацию в конце, либо заставив всех остальных сдаться по дороге. Второй путь — легальный, встроенный в правила, и именно он делает покер игрой мышления.</p>
+    <p>Чтобы было за что бороться с самого начала, двое игроков слева от <span class="term" tabindex="0" data-d="Фишка-метка, которая сдвигается по кругу каждую раздачу и показывает, кто сегодня «раздающий». От неё отсчитываются блайнды и порядок хода.">баттона</span> обязаны поставить «затравку» ещё до раздачи карт — это <span class="term" tabindex="0" data-d="Обязательные ставки вслепую (blind — «вслепую»): малый блайнд и большой блайнд. Большой блайнд (ББ) — базовая денежная единица стола: «стек 100 ББ» значит «стек размером в 100 больших блайндов».">блайнды</span>. Запомни аббревиатуру <b>ББ</b> (большой блайнд) — в ней покеристы меряют всё: стеки, выигрыши, ставки. «У меня 100 ББ» — универсальная фраза, понятная за любым столом мира.</p>
+  </div>
+
+  <div class="card">
+    <h3>Четыре улицы — четыре раунда решений</h3>
+    <p>Раздача идёт по этапам, их называют «улицами». На каждой улице открывается новая информация — и новый круг решений.</p>
+    <table>
+      <tr><th>Улица</th><th>Что происходит</th></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Pre-flop — «до флопа». Раунд ставок сразу после раздачи карманных карт, общих карт на столе ещё нет.">Префлоп</span></td><td>У всех по 2 карты, общих карт нет. Первый круг ставок</td></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Flop — первые ТРИ общие карты, открываются одновременно. Общие карты принадлежат всем: каждый комбинирует их со своими двумя.">Флоп</span></td><td>На стол выкладываются 3 общие карты. Второй круг</td></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Turn — четвёртая общая карта.">Тёрн</span></td><td>Четвёртая общая карта. Третий круг</td></tr>
+      <tr><td><span class="term" tabindex="0" data-d="River — пятая, последняя общая карта. После неё — финальный круг ставок и, если осталось 2+ игрока, вскрытие.">Ривер</span></td><td>Пятая карта. Последний круг и <span class="term" tabindex="0" data-d="Showdown — вскрытие: оставшиеся игроки показывают карты, лучшая комбинация из 5 карт (свои 2 + общие 5 в любом сочетании) забирает банк.">шоудаун</span></td></tr>
+    </table>
+    <p>В свой ход у тебя всегда максимум четыре кнопки:</p>
+    <ul>
+      <li><b>Фолд</b> — сдаться, выбросить карты. Ты теряешь только то, что уже поставил. Самое частое и самое недооценённое действие в покере.</li>
+      <li><b>Чек</b> — «пропускаю ход» (можно, только если никто до тебя не ставил).</li>
+      <li><b>Колл</b> — уравнять чужую ставку.</li>
+      <li><b>Рейз</b> — повысить. Агрессия: теперь решать сопернику. Поставить всё, что есть, называется <span class="term" tabindex="0" data-d="All-in — ва-банк, ставка всего стека. После неё в этой раздаче ты больше не принимаешь решений — только смотришь.">олл-ин</span>.</li>
+    </ul>
+  </div>
+
+  <div class="ex">
+    <div class="exTitle">Разобранный пример — одна раздача целиком</div>
+    <p>Ты на баттоне с <span class="pcard s">A♠</span><span class="pcard h">K♥</span>. Блайнды 1/2. Все до тебя сбросили. Ты повышаешь до 5 (рейз). Малый блайнд сбросил, большой блайнд уравнял (колл). В банке 11.</p>
+    <p class="board">Флоп: <span class="pcard d">K♦</span><span class="pcard c">7♣</span><span class="pcard s">2♠</span> — у тебя пара королей с лучшим «довеском»-тузом.</p>
+    <p>Соперник чекает. Ты ставишь 7 — он уравнивает. В банке 25.</p>
+    <p class="board">Тёрн: <span class="pcard h">3♥</span>. Он чекает, ты ставишь 17, он сбрасывает. Банк твой — <b>без всякого вскрытия</b>.</p>
+    <p>Заметь: соперник так и не узнал, что у тебя было. В покере ты выигрываешь либо картами, либо давлением — и чаще давлением.</p>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="qNote">Отвечай из головы — не листай вверх. Ошибся — прочитай объяснение и попробуй снова: так и должно работать обучение.</div>
+    <div class="q">
+      <p class="qq">1. Что такое ББ и почему это важно?</p>
+      <button class="opt">Лучшая комбинация раздачи</button>
+      <button class="opt" data-x="1">Большой блайнд — базовая единица измерения: в ней меряют стеки и выигрыши</button>
+      <button class="opt">Бонус за победу</button>
+      <div class="exp">ББ = большой блайнд, обязательная ставка и одновременно «метр» покера. «Выиграл 5 ББ» понятно на любом лимите, «выиграл 10 долларов» — нет.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Сколько способов выиграть банк существует?</p>
+      <button class="opt">Один — показать лучшую комбинацию</button>
+      <button class="opt" data-x="1">Два — лучшая комбинация на вскрытии ИЛИ все соперники сдались</button>
+      <button class="opt">Три — комбинация, сдача соперников или решение дилера</button>
+      <div class="exp">Второй путь — заставить всех сброситься — легален и означает, что выигрывать можно и без сильных карт. На этом стоит половина стратегии.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. На флопе соперник поставил. Ты можешь «чекнуть»?</p>
+      <button class="opt">Да, чек доступен всегда</button>
+      <button class="opt" data-x="1">Нет — после чужой ставки только фолд, колл или рейз</button>
+      <div class="exp">Чек = «пропускаю, ставок не было». Когда ставка уже сделана, пропустить нельзя — придётся решать.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l11" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно (пересдачи не ограничены — это часть метода).</div>
+</section>
+
+<!-- ============ 1.2 ============ -->
+<section class="module" id="l12">
+  <div class="lmeta">Уровень 1 · Урок 2 из 3 · ⏱ ~7 минут</div>
+  <h2>Что бьёт что</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Старшинство комбинаций — единственное в покере, что придётся тупо выучить. Хорошая новость: их всего десять, и уже завтра ты перестанешь об этом думать.</p>
+
+  <div class="card">
+    <h3>Десять комбинаций, от монстра к мусору</h3>
+    <p>Комбинация всегда собирается из <b>пяти</b> карт: твои две + пять общих, в любом сочетании.</p>
+    <table>
+      <tr><th></th><th>Комбинация</th><th>Пример</th><th>Насколько редко</th></tr>
+      <tr><td>1</td><td>Роял-флеш</td><td><span class="pcard h">A♥</span><span class="pcard h">K♥</span><span class="pcard h">Q♥</span><span class="pcard h">J♥</span><span class="pcard h">T♥</span></td><td>Раз в жизни</td></tr>
+      <tr><td>2</td><td>Стрит-флеш — 5 подряд одной масти</td><td><span class="pcard c">9♣</span><span class="pcard c">8♣</span><span class="pcard c">7♣</span><span class="pcard c">6♣</span><span class="pcard c">5♣</span></td><td>Очень редко</td></tr>
+      <tr><td>3</td><td>Каре — четыре одинаковых</td><td><span class="pcard s">Q♠</span><span class="pcard h">Q♥</span><span class="pcard d">Q♦</span><span class="pcard c">Q♣</span></td><td>Редко</td></tr>
+      <tr><td>4</td><td>Фулл-хаус — тройка + пара</td><td><span class="pcard s">J♠</span><span class="pcard h">J♥</span><span class="pcard d">J♦</span><span class="pcard c">8♣</span><span class="pcard s">8♠</span></td><td>Иногда</td></tr>
+      <tr><td>5</td><td>Флеш — 5 одной масти</td><td>любые 5 <span class="pcard d">♦</span></td><td>Иногда</td></tr>
+      <tr><td>6</td><td>Стрит — 5 подряд</td><td>5-6-7-8-9 разномастные</td><td>Иногда</td></tr>
+      <tr><td>7</td><td>Тройка (сет/трипс)</td><td><span class="pcard s">7♠</span><span class="pcard h">7♥</span><span class="pcard d">7♦</span></td><td>Часто</td></tr>
+      <tr><td>8</td><td>Две пары</td><td>K-K и 4-4</td><td>Часто</td></tr>
+      <tr><td>9</td><td>Пара</td><td>A-A</td><td>Постоянно</td></tr>
+      <tr><td>10</td><td>Старшая карта</td><td>«у меня туз»</td><td>Постоянно</td></tr>
+    </table>
+    <div class="tip"><b>Правда, о которой молчат фильмы:</b> большинство банков на вскрытии выигрывает одна пара или даже старшая карта. Каре и фулл-хаусы — экзотика. Поэтому умение оценить, насколько хороша твоя <i>скромная</i> рука, важнее умения радоваться монстрам.</div>
+  </div>
+
+  <div class="card">
+    <h3>Кикер — незаметный решала</h3>
+    <p>Если комбинации равны, спор решает <span class="term" tabindex="0" data-d="Kicker — старшая из карт, не входящих в комбинацию. При равных парах побеждает тот, у кого выше кикер.">кикер</span> — старшая «свободная» карта.</p>
+    <div class="ex">
+      <div class="exTitle">Разобранный пример</div>
+      <p>Стол: <span class="pcard s">K♠</span><span class="pcard h">9♥</span><span class="pcard d">5♦</span><span class="pcard c">2♣</span><span class="pcard d">7♦</span>. У тебя <span class="pcard h">K♥</span><span class="pcard s">Q♠</span>, у соперника <span class="pcard d">K♦</span><span class="pcard c">J♣</span>. У обоих пара королей — но твоя дама старше его валета. Банк твой.</p>
+      <p>Именно поэтому рука вроде K-3 — ловушка: собрав «отличную» пару королей, ты часто уже проиграл такому же королю с лучшим кикером. Слабый кикер — одна из самых дорогих ошибок новичков.</p>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="qNote">Вопрос 3 — повтор прошлого урока: возвращаться к старому материалу вперемешку — не случайность, а метод (interleaving).</div>
+    <div class="q">
+      <p class="qq">1. Флеш против стрита — кто побеждает?</p>
+      <button class="opt" data-x="1">Флеш</button>
+      <button class="opt">Стрит</button>
+      <button class="opt">Делят банк</button>
+      <div class="exp">Флеш (5 одной масти) стоит выше стрита (5 подряд). Мнемоника: собрать одну масть сложнее, чем лесенку.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Стол: A-8-8-4-2. У тебя A-K, у соперника A-Q. Кто выиграл?</p>
+      <button class="opt" data-x="1">Ты: у обоих две пары (тузы и восьмёрки), но твой кикер K старше Q</button>
+      <button class="opt">Соперник</button>
+      <button class="opt">Ничья, банк пополам</button>
+      <div class="exp">Комбинации одинаковые — решает кикер. K &gt; Q. Это и есть причина, почему «туз с мелочью» — проблемная рука.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 1.1</span> Из чего собирается итоговая комбинация?</p>
+      <button class="opt">Только из 5 общих карт</button>
+      <button class="opt">Только из своих 2 карт</button>
+      <button class="opt" data-x="1">Лучшие 5 из семи: свои 2 + общие 5 в любом сочетании</button>
+      <div class="exp">Любое сочетание: можно взять обе свои, одну или вообще ноль (тогда «играет стол»).</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l12" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 1.3 ============ -->
+<section class="module" id="l13">
+  <div class="lmeta">Уровень 1 · Урок 3 из 3 · ⏱ ~10 минут · интерактивный разбор</div>
+  <h2>Разбор: блеф, изменивший покер</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> 2003 год, финал главного турнира мира. Бухгалтер-любитель, попавший туда через интернет-отборочный за $86, против профессионала с многолетним стажем. Сейчас ты пройдёшь эту раздачу улица за улицей и БУДЕШЬ принимать решения раньше, чем увидишь, что сделал он. Всё, что ты выучил в уроках 1.1–1.2, здесь заработает.</p>
+  <div class="card">
+    <p><b>Место действия:</b> WSOP 2003, Лас-Вегас, финал против финала — хедз-ап (один на один). <b>Крис Манимейкер</b>, 27-летний бухгалтер из Теннесси — против <b>Сэмми Фархи</b>, ливанско-американского профи с сигаретой и безупречным чутьём. На кону — первый приз $2 500 000.</p>
+    <p class="src">Детали раздачи сверены по двум независимым разборам: upswingpoker.com/chris-moneymaker-vs-sammy-farha + pokernews.com (verified 07.07.2026). Сайзинги — в ББ по разбору Upswing.</p>
+  </div>
+  <div class="wt" id="wt-mm"></div>
+  <button class="completeBtn" data-m="l13" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда разбор пройден до конца.</div>
+</section>
+
+<!-- ============ 2.1 ============ -->
+<section class="module" id="l21">
+  <div class="lmeta">Уровень 2 · Урок 1 из 4 · ⏱ ~8 минут</div>
+  <h2>Позиция: место дороже карт</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Можно годами играть одни и те же карты и получать разные результаты — вся разница в том, ГДЕ ты сидишь относительно соперников. По разборам тренеров, игнорирование позиции — стабильно в тройке самых дорогих ошибок новичков.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p>В покере валюта — информация. Кто действует <b>позже</b>, тот видел решения всех остальных до своего хода — на каждой улице. Это как торговаться, когда оппонент уже назвал свою цену, а ты свою — ещё нет.</p>
+    <p>Слово <span class="term" tabindex="0" data-d="Position — место за столом относительно баттона. «Быть в позиции» (in position, IP) = ходить после соперника. «Без позиции» (out of position, OOP) = ходить до него.">позиция</span> означает именно это: твоё место в очереди решений.</p>
+    <table>
+      <tr><th>Место</th><th>Название</th><th>Сила</th></tr>
+      <tr><td>Первый ходит после блайндов</td><td>UTG («под дулом»)</td><td>Худшее — все решают после тебя</td></tr>
+      <tr><td>Следующий</td><td>HJ (хайджек)</td><td>Чуть лучше</td></tr>
+      <tr><td>Предпоследний до баттона</td><td>CO (катофф)</td><td>Хорошее</td></tr>
+      <tr><td>Баттон</td><td>BTN</td><td>Лучшее: после флопа ты ВСЕГДА ходишь последним</td></tr>
+      <tr><td>Малый блайнд</td><td>SB</td><td>Плохое: после флопа ходишь первым</td></tr>
+      <tr><td>Большой блайнд</td><td>BB</td><td>Плохое, но вход со скидкой (ставка уже стоит)</td></tr>
+    </table>
+  </div>
+
+  <div class="ex">
+    <div class="exTitle">Разобранный пример — одна рука, два мира</div>
+    <p>Рука <span class="pcard s">A♠</span><span class="pcard h">J♥</span>.</p>
+    <p><b>Мир 1 — ты UTG.</b> Ты повысил, баттон уравнял. Флоп <span class="pcard d">J♦</span><span class="pcard c">8♣</span><span class="pcard h">6♥</span> — у тебя старшая пара. Ты ставишь, он повышает. И вот проблема: тебе решать первым на тёрне и ривере, не зная его планов. Каждая улица — стрельба вслепую.</p>
+    <p><b>Мир 2 — ты BTN с той же рукой.</b> UTG повысил, ты уравнял. Тот же флоп. Он ставит — ты видишь его ставку ДО своего решения. Он чекает тёрн — это тоже информация: слабость. Ты забираешь банк ставкой или дешёво доезжаешь до вскрытия. Та же рука, а управляемость — небо и земля.</p>
+  </div>
+
+  <div class="tip">Практическое следствие, которое ты применишь уже в уроке 3.1: с плохих мест играем только сильные руки, с баттона — почти половину всех возможных. Не потому что «так принято», а потому что информация конвертируется в деньги.</div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Почему баттон — лучшее место?</p>
+      <button class="opt">Он ставит блайнды последним</button>
+      <button class="opt" data-x="1">После флопа он всегда ходит последним — принимает решения с максимумом информации</button>
+      <button class="opt">Ему сдают карты первыми</button>
+      <div class="exp">На каждой улице после флопа баттон видит действия всех до своего хода. Информация → лучшие решения → деньги.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. «Без позиции» (OOP) — это…</p>
+      <button class="opt" data-x="1">Ходить в раздаче раньше соперника</button>
+      <button class="opt">Сидеть далеко от дилера</button>
+      <button class="opt">Играть без сильной руки</button>
+      <div class="exp">OOP = ты решаешь первым, не зная планов оппонента. Одна и та же рука OOP стоит заметно меньше, чем IP.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 1.2</span> У тебя K-Q, у соперника K-J, на столе K-9-5-2-7. Кто выигрывает и почему?</p>
+      <button class="opt" data-x="1">Ты: пары равны, решает кикер — Q старше J</button>
+      <button class="opt">Соперник</button>
+      <button class="opt">Ничья</button>
+      <div class="exp">Равные комбинации → сравниваем кикер. Именно поэтому король с мелкой картой — ловушка.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l21" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 2.2 ============ -->
+<section class="module" id="l22">
+  <div class="lmeta">Уровень 2 · Урок 2 из 4 · ⏱ ~9 минут</div>
+  <h2>Цена решения</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Здесь покер перестаёт быть азартом и становится арифметикой третьего класса. Каждый колл — это покупка: у неё есть цена и есть товар. Научишься сравнивать одно с другим — обгонишь большинство игроков за своим первым столом.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами: магазин</h3>
+    <p>Соперник поставил — он назначил тебе <b>цену</b>. <b>Товар</b> — банк, который ты можешь выиграть. Вопрос любого колла: «стоит ли товар своей цены?»</p>
+    <p>Считается в одно действие: <b>цена ÷ (банк после твоего колла)</b>. Результат — какую долю случаев тебе нужно выигрывать, чтобы покупка окупалась.</p>
+    <p>У этого есть название — <span class="term" tabindex="0" data-d="Pot odds — «шансы банка»: отношение цены колла к итоговому банку. Показывает минимальную частоту выигрыша, при которой колл не убыточен.">пот-оддсы</span>. А твоя реальная частота выигрыша называется <span class="term" tabindex="0" data-d="Equity — «доля справедливости»: с какой вероятностью твоя рука окажется лучшей к вскрытию. Эквити 30% = из 100 таких ситуаций ты выигрываешь 30.">эквити</span>. Всё решение — сравнить два числа: <b>эквити ≥ цены → играем, меньше → фолд.</b></p>
+  </div>
+
+  <div class="ex">
+    <div class="exTitle">Разобранный пример</div>
+    <p>В банке 100. Соперник ставит 50. Тебе нужно доложить 50, чтобы претендовать на банк 200 (100 + его 50 + твои 50).</p>
+    <p>Цена ÷ итоговый банк = 50 ÷ 200 = <b>25%</b>.</p>
+    <p>Перевод на человеческий: если ты выигрываешь такие раздачи чаще, чем 1 раз из 4 — колл прибыльный, даже если конкретно сейчас проиграешь. Ты не угадываешь исход — ты покупаешь по хорошей цене много раз подряд.</p>
+  </div>
+
+  <div class="card">
+    <h3>Доделай сам (с подсказкой)</h3>
+    <p>В банке 60, соперник ставит 60 (ставка в полный банк). Цена — 60, итоговый банк — 60 + 60 + 60 = 180. Дели: 60/180 = … треть. Значит для колла нужно выигрывать чаще, чем ~33%.</p>
+    <p>Заметь закономерность: <b>чем крупнее ставка соперника, тем чаще ты должен выигрывать для колла</b>. Ставка в полbanка = нужно 33%, в полбанка = 25%, в четверть — всего 17%. Размер чужой ставки — это цена в магазине, и она бывает завышенной.</p>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. В банке 80, соперник ставит 40. Минимальная частота выигрыша для колла?</p>
+      <button class="opt">33%</button>
+      <button class="opt" data-x="1">25%</button>
+      <button class="opt">50%</button>
+      <div class="exp">40 ÷ (80+40+40) = 40/160 = 25%. Ставка в полбанка всегда даёт цену 25% — запомни как якорь.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Твоё эквити 30%, по пот-оддсам нужно 25%. Действие?</p>
+      <button class="opt" data-x="1">Колл — выигрыш случается чаще, чем требует цена</button>
+      <button class="opt">Фолд — 30% это мало, я чаще проиграю</button>
+      <button class="opt">Всегда рейз</button>
+      <div class="exp">Да, в 70% случаев ты проиграешь ЭТУ раздачу — и всё равно колл прибыльный: цена ниже частоты выигрыша. Покер играется на дистанции, не на исходе одной руки.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 2.1</span> С какой позиции одна и та же рука приносит больше денег?</p>
+      <button class="opt">UTG — можно давить первым</button>
+      <button class="opt" data-x="1">BTN — решения с максимумом информации на каждой улице</button>
+      <div class="exp">Информация конвертируется в деньги. Та же рука на баттоне управляемее, чем из ранней позиции.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l22" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 2.3 ============ -->
+<section class="module" id="l23">
+  <div class="lmeta">Уровень 2 · Урок 3 из 4 · ⏱ ~8 минут</div>
+  <h2>Ауты и правило 4 и 2</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> В прошлом уроке осталась дырка: откуда брать своё эквити? Профи не считают проценты в уме — у них шпаргалка из одного умножения. Сейчас она станет твоей.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p><span class="term" tabindex="0" data-d="Outs — карты, которые ещё могут прийти на стол и превратить твою руку в (почти наверняка) лучшую.">Ауты</span> — это карты колоды, которые превращают твою недостроенную руку в сильнейшую. Есть недострой — посчитай, сколько карт его достраивают.</p>
+    <p><b>Правило 4 и 2:</b></p>
+    <ul>
+      <li>На флопе (впереди ДВЕ карты): ауты × 4 ≈ твоё эквити в %</li>
+      <li>На тёрне (впереди ОДНА карта): ауты × 2 ≈ эквити в %</li>
+    </ul>
+  </div>
+
+  <div class="ex">
+    <div class="exTitle">Разобранный пример</div>
+    <p>У тебя <span class="pcard h">A♥</span><span class="pcard h">6♥</span>, флоп <span class="pcard h">K♥</span><span class="pcard h">9♥</span><span class="pcard c">2♣</span>. Четыре червы из пяти — недостроенный флеш.</p>
+    <p>Шаг 1 — ауты: в колоде 13 черв, четыре видны (две твои + две на столе). Осталось <b>9 аутов</b>.</p>
+    <p>Шаг 2 — эквити: на флопе 9 × 4 ≈ <b>36%</b>.</p>
+    <p>Шаг 3 — решение: соперник ставит полбанка → цена 25% (из урока 2.2). 36% &gt; 25% → <b>колл прибыльный</b>. Два урока соединились в одно решение — это и есть базовый скелет покерного мышления.</p>
+  </div>
+
+  <div class="card">
+    <h3>Мини-справочник аутов</h3>
+    <table>
+      <tr><th>Недострой</th><th>Аутов</th><th>Эквити на флопе (×4)</th></tr>
+      <tr><td>Флеш-дро (4 карты масти)</td><td>9</td><td>~36%</td></tr>
+      <tr><td>Двусторонний стрит-дро (напр. 6-7 на 8-9-K)</td><td>8</td><td>~32%</td></tr>
+      <tr><td>«Дырявый» стрит-дро (гатшот, нужна одна конкретная)</td><td>4</td><td>~16%</td></tr>
+      <tr><td>Две оверкарты (напр. A-K против мелкой пары)</td><td>6</td><td>~24%</td></tr>
+    </table>
+    <div class="warn">Честная оговорка: правило 4 и 2 — приближение, и оно чуть завышает на больших числах аутов. Для решений за столом точности хватает с запасом; милиметрия придёт позже с калькуляторами.</div>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Двусторонний стрит-дро на флопе. Эквити примерно…</p>
+      <button class="opt">16%</button>
+      <button class="opt" data-x="1">32%</button>
+      <button class="opt">50%</button>
+      <div class="exp">8 аутов × 4 ≈ 32%.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Флеш-дро на ТЁРНЕ (впереди одна карта). Соперник ставит полбанка. Колл?</p>
+      <button class="opt">Да: 36% против цены 25%</button>
+      <button class="opt" data-x="1">Нет: на тёрне 9 × 2 = 18%, а цена 25%</button>
+      <button class="opt">Всегда колл с флеш-дро</button>
+      <div class="exp">Ключевая ловушка: на тёрне множитель уже 2, не 4. То же дро подешевело вдвое — 18% &lt; 25%, чистый колл убыточен. (Позже узнаешь про скрытые доплаты — implied odds — но база такова.)</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 2.2</span> Что сравнивает игрок при любом колле?</p>
+      <button class="opt">Свои карты с картами соперника</button>
+      <button class="opt" data-x="1">Своё эквити с ценой по пот-оддсам</button>
+      <button class="opt">Размер стеков</button>
+      <div class="exp">Эквити ≥ цены → играем. Меньше → фолд. Всё остальное в покере — надстройки над этим сравнением.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l23" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 2.4 ============ -->
+<section class="module" id="l24">
+  <div class="lmeta">Уровень 2 · Урок 4 из 4 · ⏱ ~10 минут · интерактивный разбор</div>
+  <h2>Разбор: блеф с семёркой-хай</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Телешоу High Stakes Poker, конец 2000-х. За столом трое: живая легенда с парой тузов, свежий чемпион мира с трипсом — и 22-летний Том Дван, у которого нет НИ-ЧЕ-ГО. Забирает банк $240 000 Дван. Пройди раздачу и пойми: ставки — это рассказ, и побеждает тот, чей рассказ убедительнее.</p>
+  <div class="card">
+    <p><b>Участники:</b> Barry Greenstein (легенда, «Робин Гуд покера»), Peter Eastgate (действующий чемпион WSOP) и Tom Dwan — самый страшный молодой блефер эпохи онлайн-бума.</p>
+    <p class="src">Детали сверены по трём источникам: pokernews.com (разбор самого Двана, 02.2026), cardplayer.com hand history, upswingpoker.com (verified 07.07.2026).</p>
+  </div>
+  <div class="wt" id="wt-dwan"></div>
+  <div class="warn"><b>Не повторяй дома (пока).</b> Этот блеф стоит на точном чтении КОНКРЕТНЫХ людей и телевизионной динамики. На микролимитах, где начнёшь ты, работает противоположное — меньше блефа, больше ставок на ценность (узнаешь почему в уроке 3.3).</div>
+  <button class="completeBtn" data-m="l24" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда разбор пройден до конца.</div>
+</section>
+
+<!-- ============ 3.1 ============ -->
+<section class="module" id="l31">
+  <div class="lmeta">Уровень 3 · Урок 1 из 5 · ⏱ ~10 минут · с тренажёром</div>
+  <h2>Стартовые руки: с чем вообще заходить</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Самая частая и дорогая ошибка новичка — играть слишком много рук. По разбору тренеров, «95% игроков выиграли бы больше, просто играя туже». Сейчас ты получишь конкретную карту: с чем заходить с каждого места.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p>Не все две карты равны. <span class="pcard s">A♠</span><span class="pcard s">K♠</span> и <span class="pcard h">7♦</span><span class="pcard c">2♣</span> — это разные профессии. Опытные игроки заранее решили, с чем заходить с каждой позиции, и оформили это в <span class="term" tabindex="0" data-d="Range / диапазон — весь набор рук, с которыми игрок совершает данное действие (например, «диапазон открытия с баттона»). Мыслить диапазонами, а не отдельными руками — ключевой навык.">диапазоны</span>. Твоя задача на старте — не изобретать, а выучить готовую карту, как таблицу умножения.</p>
+    <p>Логика проста и уже тебе знакома: <b>с плохих позиций — только сильные руки, с хороших — шире</b> (вспомни урок 2.1 про информацию).</p>
+  </div>
+
+  <div class="card">
+    <h3>Тренажёр диапазонов открытия</h3>
+    <p>13×13 — все возможные стартовые руки. По диагонали — пары. Выше диагонали — <span class="term" tabindex="0" data-d="Suited (s) — обе карты одной масти. Чуть сильнее за счёт возможности собрать флеш.">одномастные</span> (например AKs), ниже — <span class="term" tabindex="0" data-d="Offsuit (o) — карты разных мастей.">разномастные</span> (AKo). Выбери позицию — зелёным подсветятся руки, с которыми ты открываешь рейзом.</p>
+    <div id="posBtns">
+      <button data-pos="UTG" class="active">UTG</button>
+      <button data-pos="HJ">HJ</button>
+      <button data-pos="CO">CO</button>
+      <button data-pos="BTN">BTN</button>
+      <button data-pos="SB">SB</button>
+    </div>
+    <div id="rangeGrid"></div>
+    <div id="rangeInfo"></div>
+    <p class="src">Ориентиры диапазонов сверены по blog.gtowizard.com и upswingpoker.com/preflop-open-strategy-rfi (проценты: UTG ~16–17%, HJ ~20%, CO ~25%, BTN ~41–44%, SB ~40–48%), verified 07.07.2026.</p>
+  </div>
+
+  <div class="card">
+    <h3>Практические правила сайзинга (с числами)</h3>
+    <ul>
+      <li><b>Размер открытия:</b> онлайн — 2,5 ББ со всех позиций (простой рабочий стандарт); лайв — крупнее, 4–5 ББ, потому что там много желающих уравнять. <span class="src">upswingpoker.com RFI, 2016; redchippoker.com, 2023</span></li>
+      <li><b>Против <span class="term" tabindex="0" data-d="Лимп — вход в раздачу простым уравниванием большого блайнда, без повышения. На низких лимитах — частый признак слабого игрока.">лимперов</span>:</b> повышай крупнее — 4 ББ + 1 ББ за каждого лимпера. Три лимпера впереди → рейз ~7 ББ. Слабую пассивную игру нужно наказывать размером.</li>
+    </ul>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Самая дорогая ошибка новичка по консенсусу тренеров?</p>
+      <button class="opt">Слишком редкие блефы</button>
+      <button class="opt" data-x="1">Слишком много сыгранных рук (игра слишком широко)</button>
+      <button class="opt">Маленькие ставки на ценность</button>
+      <div class="exp">«Играть туже» — самое дешёвое улучшение. Меньше рук из плохих позиций = меньше сложных ситуаций без позиции.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Впереди 2 лимпера. Твой рейз по правилу?</p>
+      <button class="opt">2,5 ББ как обычно</button>
+      <button class="opt" data-x="1">~6 ББ (4 + 1 за каждого лимпера)</button>
+      <button class="opt">Всегда олл-ин</button>
+      <div class="exp">4 ББ база + 1 ББ × 2 лимпера = 6 ББ. Крупный сайзинг наказывает слабый вход и сокращает число соперников.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 2.3</span> Флеш-дро на флопе: сколько аутов и эквити?</p>
+      <button class="opt" data-x="1">9 аутов, ~36%</button>
+      <button class="opt">4 аута, ~16%</button>
+      <button class="opt">15 аутов, ~60%</button>
+      <div class="exp">13 карт масти − 4 видимых = 9 аутов; ×4 на флопе ≈ 36%.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l31" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 3.2 ============ -->
+<section class="module" id="l32">
+  <div class="lmeta">Уровень 3 · Урок 2 из 5 · ⏱ ~9 минут</div>
+  <h2>Агрессия: почему ставить лучше, чем коллировать</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Есть причина, по которой у выигрывающих игроков одна общая черта — они инициативны. Пассивный игрок может выиграть только одним способом, агрессивный — двумя. Сейчас поймёшь, почему кнопка «рейз» приносит больше, чем «колл».</p>
+
+  <div class="card">
+    <h3>Идея простыми словами: два способа против одного</h3>
+    <p>Когда ты <b>коллируешь</b>, выиграть можно только показав лучшую руку на вскрытии. Один путь.</p>
+    <p>Когда ты <b>ставишь или повышаешь</b>, выиграть можно двумя путями: (1) соперник сбросит прямо сейчас, (2) он уравняет, но твоя рука окажется лучше. Это называется <span class="term" tabindex="0" data-d="Fold equity — дополнительная ценность ставки от вероятности, что соперник сдастся. Именно её лишён тот, кто только коллирует.">fold equity</span> — «доля выигрыша за счёт того, что соперник может спасовать». Пассивный игрок эту долю дарит бесплатно.</p>
+  </div>
+
+  <div class="card">
+    <h3>Континьюэйшн-бет — рабочая лошадка агрессии</h3>
+    <p>Ты повысил до флопа и продолжаешь ставить на флопе — это <span class="term" tabindex="0" data-d="Continuation bet (c-bet) — ставка на флопе от того, кто повышал до флопа. Продолжение начатого давления.">контбет</span>. Работает, потому что чаще всего флоп не попадает ни в кого, и первый, кто изобразит силу, забирает банк.</p>
+    <p>Практические ориентиры сайзинга (запоминать не обязательно, но полезно):</p>
+    <table>
+      <tr><th>Ситуация</th><th>Размер ставки</th></tr>
+      <tr><td>Сухой борд (K-7-2, нет дро)</td><td>25–35% банка — много не нужно</td></tr>
+      <tr><td>Мокрый борд (J-T-9 одной масти, много дро)</td><td>55–80% банка — берём деньги и защищаемся</td></tr>
+    </table>
+    <p class="src">upswingpoker.com/bet-size-strategy, 24.03.2020</p>
+  </div>
+
+  <div class="warn"><b>Важный баланс, не перегибай.</b> Агрессия ≠ «ставить всегда». Один из мифов, который разбирают школы: новички, услышав «будь агрессивным», начинают контбетить 70%+ и блефовать в тех, кто никогда не фолдит. На низких лимитах это сливает деньги. Правильная агрессия — <b>избирательная</b>: давим там, где соперник может сдаться, и ставим на ценность там, где он будет коллировать. Кого именно давить — следующий урок.</div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Почему ставка прибыльнее колла при прочих равных?</p>
+      <button class="opt">Ставка всегда означает сильную руку</button>
+      <button class="opt" data-x="1">Даёт два пути к победе: соперник сдастся ИЛИ твоя рука лучше</button>
+      <button class="opt">Колл запрещён на флопе</button>
+      <div class="exp">Fold equity — бесплатный второй путь, который есть у ставящего и которого нет у коллирующего.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Сухой флоп K-7-2, ты был агрессором. Разумный контбет?</p>
+      <button class="opt">80% банка</button>
+      <button class="opt" data-x="1">25–35% банка — мелкой ставки достаточно</button>
+      <button class="opt">Не ставить вовсе</button>
+      <div class="exp">На сухом борде сопернику нечем продолжать — маленькая ставка забирает банк так же часто, дешевле при провале.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 3.1</span> С UTG (первая позиция) какой диапазон играть?</p>
+      <button class="opt">Почти любые две карты</button>
+      <button class="opt" data-x="1">Узкий — только сильные руки (~16% рук)</button>
+      <button class="opt">Только тузы</button>
+      <div class="exp">С худшей позиции — самый узкий диапазон, потому что все решают после тебя.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l32" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 3.3 ============ -->
+<section class="module" id="l33">
+  <div class="lmeta">Уровень 3 · Урок 3 из 5 · ⏱ ~9 минут</div>
+  <h2>Типы соперников и как их обыгрывать</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> На низких лимитах, где ты начнёшь, деньги делаются не идеальной теорией, а тем, что ты замечаешь чужие ошибки и наказываешь их. Это называется <span class="term" tabindex="0" data-d="Эксплойт (exploitative play) — стратегия, подстроенная под конкретные ошибки конкретного соперника, в отличие от универсально-сбалансированной GTO-игры.">эксплойт</span>, и это твоё главное оружие первого года.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p>Есть красивая математически «неуязвимая» стратегия — её называют <span class="term" tabindex="0" data-d="GTO (game theory optimal) — идеально сбалансированная стратегия, которую нельзя эксплуатировать. Нужна против сильных регуляров; против слабого поля микролимитов эксплойт прибыльнее.">GTO</span>. Но она нужна против сильных. А слабый игрок на NL2 не накажет тебя за «неправильную» игру, потому что сам не умеет. Против него прибыльнее не идеальный баланс, а точечная подстройка под его ошибку.</p>
+    <p><b>Консенсус тренеров 2025–2026 однозначен: новичку сначала эксплойт, потом теория.</b></p>
+  </div>
+
+  <div class="card">
+    <h3>Три типажа, которых ты встретишь за первым столом</h3>
+    <table>
+      <tr><th>Типаж</th><th>Как узнать</th><th>Как обыгрывать</th></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Calling station — пассивный игрок, который коллирует почти всё и почти не повышает.">«Телефон»</span> (calling station)</td><td>Коллирует всё подряд, редко повышает</td><td>НЕ блефуй (он не сдаётся). Ставь много и толсто на ценность любой приличной рукой</td></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Nit — сверхосторожный игрок, играющий только самые сильные руки.">«Скала»</span> (nit)</td><td>Играет только премиум, входит редко</td><td>Кради его банки блефом. Если он вложил деньги — верь, фолди даже приличные руки</td></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Maniac — гиперагрессивный игрок, который ставит и повышает слишком часто.">«Маньяк»</span> (maniac)</td><td>Ставит и повышает без разбора</td><td>Не блефуй в ответ, лови: коллируй/переставляй шире с руками-ловушками, дай ему заблефовать в твою силу</td></tr>
+    </table>
+    <div class="tip"><b>Одно правило, которое окупит весь курс:</b> против того, кто много коллирует — перестань блефовать и просто ставь на ценность. Против того, кто много фолдит — блефуй чаще. Половина прибыли на микролимитах — в этих двух фразах.</div>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Против «телефона», который коллирует почти всё, ты…</p>
+      <button class="opt">Блефуешь чаще — он же слабый</button>
+      <button class="opt" data-x="1">Не блефуешь, ставишь толсто на ценность</button>
+      <button class="opt">Играешь строго GTO</button>
+      <div class="exp">Блеф работает только против тех, кто способен сдаться. «Телефон» не сдаётся → блеф в него = подарок. Наказывай ценностью.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Почему новичку сначала эксплойт, а не GTO?</p>
+      <button class="opt">GTO не работает вообще</button>
+      <button class="opt" data-x="1">Слабое поле микролимитов не наказывает отклонения — точечная подстройка приносит больше и быстрее</button>
+      <button class="opt">GTO слишком дёшево</button>
+      <div class="exp">GTO — защита от сильных. Против слабых прибыльнее ловить их конкретные ошибки. Баланс подключается выше по лимитам.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 3.2</span> Чего лишён игрок, который только коллирует?</p>
+      <button class="opt">Права на вскрытие</button>
+      <button class="opt" data-x="1">Fold equity — второго пути к победе через сдачу соперника</button>
+      <button class="opt">Позиции</button>
+      <div class="exp">Коллер выигрывает только лучшей рукой на вскрытии. Ставящий — ещё и когда соперник сбрасывает.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l33" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 3.4 ============ -->
+<section class="module" id="l34">
+  <div class="lmeta">Уровень 3 · Урок 4 из 5 · ⏱ ~9 минут · интерактивный разбор</div>
+  <h2>Разбор: война нервов</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Монте-Карло, 2005. Два игрока разыгрывают огромный банк, и у ОБОИХ нет даже пары. Побеждает не рука, а тот, кто последним сохранит хладнокровие. Это чистая иллюстрация fold equity из урока 3.2 — доведённая до абсолюта.</p>
+  <div class="card">
+    <p><b>Участники:</b> Phil Ivey (многие считают его сильнейшим игроком поколения) против Paul Jackson, британского профи. Оба будут повышать друг друга — с воздухом в руках.</p>
+    <p class="src">По pokerati.com и cardplayer.com. Оговорка честности: точные карты Айви и полные суммы префлопа в хрониках не задокументированы пословно — поэтому разбор идёт по подтверждённому флоп-экшену как «легендарный эпизод», без выдуманных деталей. Verified 07.07.2026.</p>
+  </div>
+  <div class="wt" id="wt-ivey"></div>
+  <button class="completeBtn" data-m="l34" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда разбор пройден до конца.</div>
+</section>
+
+<!-- ============ 3.5 ============ -->
+<section class="module" id="l35">
+  <div class="lmeta">Уровень 3 · Урок 5 из 5 · ⏱ ~10 минут</div>
+  <h2>Турниры и ICM за 10 минут</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Всё до этого было про кэш — игру на деньги-фишки, где фишка = доллар. Турниры (как тот, что выиграл Манимейкер) живут по другой математике, и незнание её — причина, по которой хорошие игроки принимают плохие решения на финалках. Вот минимум, чтобы не выглядеть новичком.</p>
+
+  <div class="card">
+    <h3>Чем турнир отличается от кэша</h3>
+    <p>В <span class="term" tabindex="0" data-d="Кэш-игра — игра на деньги, где фишки равны деньгам и можно встать в любой момент. Основной формат этого курса.">кэше</span> фишка всегда = деньги, вышел когда захотел. В <span class="term" tabindex="0" data-d="MTT (multi-table tournament) — турнир на много столов: все платят бай-ин, играют до вылета, призы получают лучшие ~15%.">турнире</span> все платят вход, играют на вылет, а деньги получают только верхние ~15%. Проиграл все фишки — ушёл.</p>
+    <p>Практика меняется по стадиям (меряем в ББ — помнишь из урока 1.1):</p>
+    <table>
+      <tr><th>Стадия</th><th>Стек</th><th>Как играть</th></tr>
+      <tr><td>Ранняя</td><td>100+ ББ</td><td>Спокойно, не рисковать стеком без причины</td></tr>
+      <tr><td>Средняя</td><td>20–40 ББ</td><td>Активнее, давить на короткие стеки</td></tr>
+      <tr><td><span class="term" tabindex="0" data-d="Пуш-фолд — режим короткого стека: либо олл-ин, либо фолд, без обычных ставок. Оптимален при стеке ≤15 ББ.">Пуш-фолд</span></td><td>≤15 ББ</td><td>Только олл-ин или фолд, по таблицам</td></tr>
+    </table>
+    <p class="src">upswingpoker.com push/fold charts, обновлено 02.2026 (порог актуализирован с 10 до ~15 ББ)</p>
+  </div>
+
+  <div class="card">
+    <h3>ICM — почему на финалке фишки «дешевеют»</h3>
+    <p><span class="term" tabindex="0" data-d="ICM (Independent Chip Model) — модель, переводящая турнирные фишки в реальную денежную стоимость с учётом структуры призов.">ICM</span> простыми словами: 2000 фишек стоят <b>меньше</b>, чем два раза по 1000, потому что выиграть турнир можно лишь однажды, а призы за 2–4 место всё равно кому-то достанутся. Отсюда правило, ломающее интуицию кэш-игрока: <b>потерять фишки больнее, чем выиграть столько же — приятно</b>.</p>
+    <div class="ex">
+      <div class="exTitle">Разобранный пример</div>
+      <p>Финал, 4 игрока, призовой фонд $1000: за места $500 / $300 / $200 / $0. Стеки: у лидера 7000 фишек, у троих по 1000.</p>
+      <p><b>Наивный расчёт «по фишкам»:</b> лидер держит 70% фишек → как будто ему причитается 70% × $1000 = $700.</p>
+      <p><b>Реальная стоимость по ICM:</b> у лидера ~$460–480, у каждого короткого ~$170–180. Лидер с 70% фишек владеет не $700, а лишь ~$47% денег — потому что первое место он берёт не всегда, а нижние призы уйдут «мелким».</p>
+      <p><b>Вывод для тебя:</b> на финалках и у денежного пузыря не рискуй стеком в спорном месте ради лишних фишек — в долларах ты теряешь больше, чем приобретаешь.</p>
+      <p class="src">Логика по upswingpoker.com/introduction-icm-poker + blog.gtowizard.com/icm-basics; расчёт примера методом Мальмута-Харвилла.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Сателлиты — дешёвая дверь (путь Манимейкера)</h3>
+    <p><span class="term" tabindex="0" data-d="Сателлит — отборочный турнир с маленьким входом, где приз — билет (тикет) на дорогой турнир, а не деньги.">Сателлит</span> — это турнир, где приз не деньги, а билет на дорогой турнир. Именно так Манимейкер из урока 1.3 попал в главный турнир за $86 вместо $10 000. Стратегия сателлита противоположна обычной: <b>как только билет обеспечен — фолди даже тузов</b>, лишние фишки бесполезны, все билеты равны. Путь открыт и в 2026 (билеты на крупные ивенты — от нескольких долларов), но это лотерейный вход, а не план дохода.</p>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Стек упал до 12 ББ в турнире. Оптимальный режим?</p>
+      <button class="opt">Обычные ставки в полбанка</button>
+      <button class="opt" data-x="1">Пуш-фолд: только олл-ин или фолд</button>
+      <button class="opt">Сразу сдаться</button>
+      <div class="exp">При ≤15 ББ обычные ставки съедают стек. Пуш-фолд по таблицам — математически оптимальный режим короткого стека.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Главный вывод ICM для практики?</p>
+      <button class="opt">Фишки всегда равны деньгам</button>
+      <button class="opt" data-x="1">Потеря фишек болезненнее в деньгах, чем равный выигрыш полезен — избегай спорного риска на финалке</button>
+      <button class="opt">Надо всегда идти олл-ин на пузыре</button>
+      <div class="exp">Из-за структуры призов каждая следующая фишка добавляет всё меньше денег. Риск стеком на финалке дороже, чем кажется.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 3.3</span> Против «скалы» (nit), который вошёл крупной ставкой, ты…</p>
+      <button class="opt">Коллируешь любой рукой</button>
+      <button class="opt" data-x="1">Веришь силе и фолдишь даже приличные руки, зато крадёшь его банки, когда он пасует</button>
+      <button class="opt">Всегда переставляешь олл-ин</button>
+      <div class="exp">«Скала» вкладывает деньги только с монстрами. Его агрессия = сигнал отступить; его частые фолды = приглашение красть.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l35" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 4.1 ============ -->
+<section class="module" id="l41">
+  <div class="lmeta">Уровень 4 · Урок 1 из 4 · ⏱ ~8 минут</div>
+  <h2>Банкролл: почему хорошие игроки разоряются</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Можно играть лучше всех за столом и всё равно обнулиться. Причина не в игре, а в деньгах — точнее, в их нехватке под естественные качели. Банкролл-менеджмент — единственная броня навыка против случайности.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p><span class="term" tabindex="0" data-d="Банкролл (bankroll) — деньги, выделенные ИСКЛЮЧИТЕЛЬНО на покер, отдельно от денег на жизнь. Меряется в бай-инах.">Банкролл</span> — это касса, отведённая только на покер, отдельная от денег на аренду и еду. Меряется в <span class="term" tabindex="0" data-d="Бай-ин (buy-in) — сумма входа за стол, обычно 100 больших блайндов. «Банкролл 40 бай-инов» = 40 полных заходов.">бай-инах</span>. Смысл — иметь запас, переживающий любую нормальную полосу невезения без «обнуления».</p>
+  </div>
+
+  <div class="card">
+    <h3>Сколько нужно (консенсус 2025)</h3>
+    <table>
+      <tr><th>Формат</th><th>Любитель / с подпиткой извне</th><th>Профи (доход зависит от игры)</th></tr>
+      <tr><td>Кэш онлайн</td><td>20–30 бай-инов</td><td>40–50+ (расчётно ~67 для безопасности)</td></tr>
+      <tr><td>Кэш лайв</td><td>20–30 бай-инов</td><td>30+ (дольше по времени = дольше даунсвинги)</td></tr>
+      <tr><td>Турниры (MTT)</td><td>100–200 бай-инов</td><td>200–300 (дисперсия огромна)</td></tr>
+    </table>
+    <p class="src">pokerbankrollexpert.com, primedope.com, blackrain79.com; сведено по 3+ источникам, 2025</p>
+    <div class="ex">
+      <div class="exTitle">Разобранный пример: движение по лимитам как план, а не удача</div>
+      <p>Классический шаблон дисциплины (форум PokerStrategy): старт $50 на NL2, и заранее прописанные пороги подъёма — NL5 при $125, NL10 при $250, NL25 при $750, NL50 при $1500. Правило «30 бай-инов» превращает подъём из эмоции в чек-лист.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Шот-тейкинг: как подниматься, не рискуя всем</h3>
+    <p><span class="term" tabindex="0" data-d="Шот (shot) — пробная попытка сыграть на лимите выше своего, с заранее ограниченным бюджетом и правилом отката вниз.">Шот</span> — пробная вылазка на лимит выше. Правило: выдели бюджет (например 3–5 бай-инов нового лимита), слил его — <b>сразу вниз</b>, без «отыграюсь». Возврат на прежний лимит — часть плана, а не поражение.</p>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Сколько бай-инов держит профи для кэша по современному консенсусу?</p>
+      <button class="opt">10–15</button>
+      <button class="opt" data-x="1">40–50+</button>
+      <button class="opt">200</button>
+      <div class="exp">40–50+, расчётно ~67 для низкого риска разорения. 20–30 — режим любителя с внешней подпиткой.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Взял шот на NL50, бюджет 3 бай-ина, слил их. Действие?</p>
+      <button class="opt">Докупить ещё — почти получилось</button>
+      <button class="opt" data-x="1">Вернуться на NL25 по плану</button>
+      <div class="exp">Бюджет шота — контракт с собой. Нарушить его = типичный путь к сливу банкролла.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 3.5</span> При стеке 12 ББ в турнире играем в режиме…</p>
+      <button class="opt">Обычных ставок</button>
+      <button class="opt" data-x="1">Пуш-фолд (олл-ин или фолд)</button>
+      <div class="exp">≤15 ББ — пуш-фолд по таблицам.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l41" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 4.2 ============ -->
+<section class="module" id="l42">
+  <div class="lmeta">Уровень 4 · Урок 2 из 4 · ⏱ ~9 минут · с калькулятором</div>
+  <h2>Дисперсия: почувствуй качели заранее</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Главная причина, по которой люди бросают покер, — они не были готовы к нормальному невезению и решили, что «разучились играть». Увидев масштаб качелей заранее, ты не запаникуешь, когда они придут. А они придут.</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p><span class="term" tabindex="0" data-d="Дисперсия (variance) — естественный разброс результатов вокруг твоего истинного винрейта. Причина, по которой навык виден только на большой дистанции.">Дисперсия</span> — это разброс. Даже с выигрышной игрой твой график идёт не прямой вверх, а зубьями: серии вверх (<span class="term" tabindex="0" data-d="Апсвинг — полоса везения, результат временно выше истинного винрейта.">апсвинги</span>) и вниз (<span class="term" tabindex="0" data-d="Даунсвинг — полоса невезения, растянутый минус даже при выигрышной игре. Нормальная часть покера, не сигнал ошибки.">даунсвинги</span>). Навык проявляется только на большой дистанции.</p>
+    <ul>
+      <li>При винрейте 2 ББ/100 почти <b>50% шанс</b> за карьеру словить даунсвинг 20+ бай-инов.</li>
+      <li>Даунсвинг 15 бай-инов на 100k рук — случается многократно.</li>
+      <li>При скромном плюсе шанс уйти в минус: 44% на 5 тыс. рук, 26% на 100 тыс., и только 1,8% на миллион.</li>
+    </ul>
+    <p class="src">primedope.com variance calculator (Monte-Carlo), 2026</p>
+  </div>
+
+  <div class="card">
+    <h3>🎯 Калькулятор: твои качели и риск разорения</h3>
+    <p>Введи параметры — увидишь риск разорения и вероятности даунсвингов. Формула: RoR = exp(−2 · винрейт · банкролл / σ²). Стандартный разброс онлайн 6-max ≈ 80–100 ББ/100.</p>
+    <div class="calc">
+      <div><label>Винрейт, ББ/100</label><input type="number" id="cWr" value="3" step="0.5"></div>
+      <div><label>Банкролл, бай-инов</label><input type="number" id="cBr" value="40" step="5"></div>
+      <div><label>Разброс σ, ББ/100</label><input type="number" id="cSd" value="90" step="5"></div>
+    </div>
+    <div id="calcOut"></div>
+  </div>
+
+  <div class="tip"><b>Как этим пользоваться:</b> покрути винрейт от 1 до 5 и посмотри, как падает риск. Вывод, который спасёт твой банкролл: держать риск разорения ниже 5% — вот зачем нужны 40+ бай-инов из прошлого урока.</div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Даунсвинг 20 бай-инов при выигрышной игре — это…</p>
+      <button class="opt">Признак, что ты разучился играть</button>
+      <button class="opt" data-x="1">Нормальное, почти 50%-вероятное событие карьеры</button>
+      <button class="opt">Практически невозможно</button>
+      <div class="exp">Это ожидаемая часть пути. Стратегию меняют по разбору рук, а не под давлением дисперсии.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Зачем держать 40+ бай-инов вместо 15?</p>
+      <button class="opt">Так солиднее выглядит</button>
+      <button class="opt" data-x="1">Чтобы риск разорения на нормальном даунсвинге был ниже ~5%</button>
+      <button class="opt">Чтобы платить меньше рейка</button>
+      <div class="exp">Банкролл — это буфер под дисперсию. Мало бай-инов → нормальная полоса невезения обнуляет даже хорошего игрока.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 4.1</span> Что такое банкролл?</p>
+      <button class="opt">Все деньги, что у тебя есть</button>
+      <button class="opt" data-x="1">Касса только на покер, отдельная от денег на жизнь</button>
+      <div class="exp">Смешение покерных и жизненных денег — прямой путь к катастрофе при первом же даунсвинге.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l42" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 4.3 ============ -->
+<section class="module" id="l43">
+  <div class="lmeta">Уровень 4 · Урок 3 из 4 · ⏱ ~10 минут</div>
+  <h2>Тильт: враг сильнее любого соперника</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Дисперсия из прошлого урока бьёт не только по банкроллу — она бьёт по психике. Момент, когда эмоция берёт руль, называется тильтом, и он способен за один вечер сжечь недели заработка. Хорошая новость: с ним работают по протоколу, не «силой воли».</p>
+
+  <div class="card">
+    <h3>Идея простыми словами</h3>
+    <p><span class="term" tabindex="0" data-d="Тильт (tilt) — игра под властью эмоций (злость, отчаяние, азарт отыграться) вместо холодного расчёта. Главная причина проигрышей у технически готовых игроков.">Тильт</span> — это когда решения принимает не голова, а эмоция. Психолог Джаред Тендлер, автор канонической «The Mental Game of Poker», выделил <b>7 типов тильта</b> — у каждого своя причина и своё противоядие:</p>
+    <ol>
+      <li>От полосы невезения</li>
+      <li>От несправедливости («опять переехали!»)</li>
+      <li>От ненависти к проигрышу</li>
+      <li>От своих ошибок</li>
+      <li>От чувства, что «мне положено выигрывать»</li>
+      <li>Месть конкретному сопернику</li>
+      <li>Отчаяние отыграться</li>
+    </ol>
+    <p>Определи свои 2–3 — это половина решения.</p>
+  </div>
+
+  <div class="card">
+    <h3>Протокол тушения (Injecting Logic)</h3>
+    <p>Тендлер предлагает не «успокоиться» (бесполезный совет), а конкретную последовательность в моменте:</p>
+    <ol>
+      <li><b>Заметь сигнал</b> — телесный маркер (сжатая челюсть, желание переиграть слабую руку).</li>
+      <li><b>Один медленный вдох</b> — разрыв автопилота.</li>
+      <li><b>Заготовленная фраза</b> (пишется заранее, на холодную голову): «переезды — часть моего винрейта, без них слабые игроки не платили бы».</li>
+      <li><b>Напоминание плана</b> на ближайшие решения.</li>
+    </ol>
+    <div class="warn">Работает только ДО эмоционального порога. После него единственный ход — встать из-за стола. Закончить сессию досрочно — это не слабость, а лучший финансовый ход вечера.</div>
+    <p class="src">jaredtendler.com; концепция «расти полом, а не потолком» (Inchworm) — Tommy Angelo, «Elements of Poker» (частая ошибка вторичных источников — приписывать её Тендлеру)</p>
+  </div>
+
+  <div class="card">
+    <h3>Что реально помогает (по практикам)</h3>
+    <ul>
+      <li>Физически встать в «адские дни» — результат одной сессии не значит ничего.</li>
+      <li>Прогнать бэд-бит через калькулятор постфактум — убедиться, что был фаворитом.</li>
+      <li>Мини-паузы 5–10 минут после плохих отрезков.</li>
+      <li>Снизить значимость: ставки низких лимитов — «цена чашки кофе».</li>
+      <li>Фитнес и сон 7–9 часов — Нэйтан «BlackRain79» Уильямс называет спорт «секретным оружием» против тильта.</li>
+    </ul>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Тильт уже перешёл порог, заготовленная фраза не помогает. Правильный ход?</p>
+      <button class="opt">Дожать сессию — заявлен объём</button>
+      <button class="opt" data-x="1">Встать из-за стола</button>
+      <button class="opt">Поднять лимит и быстро отыграться</button>
+      <div class="exp">За порогом качество решений не восстанавливается по ходу. Одна сессия в тильте съедает недели винрейта.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Первый шаг протокола Injecting Logic?</p>
+      <button class="opt">Повысить ставку</button>
+      <button class="opt" data-x="1">Заметить телесный сигнал тильта до того, как он захватит</button>
+      <button class="opt">Написать сопернику в чат</button>
+      <div class="exp">Распознавание сигнала на ранней стадии — единственная точка, где логику ещё можно «впрыснуть».</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 4.2</span> Чем меняют стратегию, а чем — нет?</p>
+      <button class="opt">Меняют под давлением даунсвинга</button>
+      <button class="opt" data-x="1">Меняют по разбору рук; дисперсию просто пережидают</button>
+      <div class="exp">Реакция на дисперсию сменой стратегии — классический тильт-механизм. Стратегию правит только анализ.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l43" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 4.4 ============ -->
+<section class="module" id="l44">
+  <div class="lmeta">Уровень 4 · Урок 4 из 4 · ⏱ ~8 минут · реальный кейс</div>
+  <h2>Кейс: как проиграть 20 миллионов</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Все истории до этого были про победы. Эта — про то, как гениальный игрок с элитной репутацией систематически потерял состояние. Не выдумка и не self-report: цифры зафиксированы публичным трекером рука за рукой. Это самый важный урок Уровня 4.</p>
+
+  <div class="card">
+    <h3>Гус Хансен — «Безумец из Монте-Карло»</h3>
+    <p>Датчанин Гус Хансен в 2000-х — один из самых знаменитых игроков планеты: телезвезда, обладатель крупных турнирных титулов, живые призовые свыше $10,5 млн. Прирождённый талант, агрессор, любимец камер.</p>
+    <p>А теперь то, что зафиксировал трекер HighStakesDB (не его слова — независимые данные по онлайн-рукам):</p>
+    <div class="ex">
+      <div class="exTitle">Цифры, которые не врут</div>
+      <ul>
+        <li>Проигрыш на Full Tilt Poker: <b>−$20 181 164</b></li>
+        <li>За <b>1 564 785</b> раздач и <b>23 406</b> сессий</li>
+        <li>Плюс более $1,3 млн проигрыша на PokerStars</li>
+        <li>Онлайн-потери <b>вдвое превысили</b> весь его турнирный заработок за карьеру</li>
+      </ul>
+    </div>
+    <p>В 2026 сам Хансен публично признал: он был «идиотом», регулярно садясь в заведомо невыигрышные игры против сильнейших регуляров мира на предельных лимитах.</p>
+    <p class="src">HighStakesDB, pokernews.com (03.2026), pokerstrategy.com — verified 07.07.2026</p>
+  </div>
+
+  <div class="card">
+    <h3>Чему это учит именно тебя</h3>
+    <ul>
+      <li><b>Талант не защищает от плохого выбора игр.</b> Хансен садился против тех, кого не мог обыграть. Твой винрейт определяется не тем, как хорошо ты играешь, а разницей между тобой и соперниками. <span class="term" tabindex="0" data-d="Table/game selection — выбор столов и игр, где твой уровень выше среднего. Один из самых недооценённых навыков.">Выбор игры</span> (table selection) важнее эффектных приёмов.</li>
+      <li><b>Банкролл и эго — разные вещи.</b> Уметь встать из невыгодной игры — тот же навык, что уметь встать в тильте (урок 4.3).</li>
+      <li><b>«Путь наверх» не гарантирует, что не будет пути вниз.</b> Профессия не имеет автопилота — Хансен доказал это на $20 млн.</li>
+    </ul>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Главная причина катастрофы Хансена?</p>
+      <button class="opt">Он плохо знал правила</button>
+      <button class="opt" data-x="1">Садился в игры против более сильных — провал table selection</button>
+      <button class="opt">Ему просто не везло 1,5 млн раздач подряд</button>
+      <div class="exp">На 1,5 млн раздач невезение исключено — это структурный проигрыш от выбора соперников сильнее себя.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Что определяет твой винрейт?</p>
+      <button class="opt">Абсолютное мастерство</button>
+      <button class="opt" data-x="1">Разница между твоим уровнем и уровнем соперников за столом</button>
+      <button class="opt">Размер банкролла</button>
+      <div class="exp">Покер — относительная игра. Сильный игрок за столом ещё сильнее — минусовый. Ищи столы, где ты выше среднего.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 4.3</span> Умение встать из невыгодной игры — родственно умению…</p>
+      <button class="opt">Считать ауты</button>
+      <button class="opt" data-x="1">Встать из-за стола в тильте — это дисциплина против эго</button>
+      <div class="exp">Оба навыка — про то, чтобы уйти, когда эго кричит «останься и докажи». Именно этого не сделал Хансен.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l44" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 5.1 ============ -->
+<section class="module" id="l51">
+  <div class="lmeta">Уровень 5 · Урок 1 из 5 · ⏱ ~9 минут</div>
+  <h2>Профессия в числах (честно)</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Прежде чем говорить «стану профи», посмотри на профессию глазами данных, а не мечты. Это не чтобы отговорить — а чтобы решение было взрослым. Один honest-разговор здесь стоит года иллюзий.</p>
+
+  <div class="card">
+    <h3>Сколько игроков реально в плюсе</h3>
+    <p>По трекинг-данным реальных баз (декабрь 2025), в долгосрочном плюсе <b>после рейка</b>:</p>
+    <table>
+      <tr><th>Лимит</th><th>В плюсе ДО рейка</th><th>В плюсе ПОСЛЕ рейка</th></tr>
+      <tr><td>NL10</td><td>53%</td><td><b>7,5%</b></td></tr>
+      <tr><td>NL25</td><td>42%</td><td><b>8,6%</b></td></tr>
+      <tr><td>NL100</td><td>43%</td><td><b>9,0%</b></td></tr>
+      <tr><td>NL200</td><td>44%</td><td><b>12,8%</b></td></tr>
+    </table>
+    <p><b>Ключевой факт всей профессии:</b> <span class="term" tabindex="0" data-d="Рейк (rake) — комиссия покер-рума с каждого банка. Главный «невидимый» противник любого игрока: превращает почти половину потенциальных победителей в проигрывающих.">рейк</span> в одиночку переворачивает почти половину потенциальных победителей в минус. Твои главные противники — не соперники, а рейк и дисперсия.</p>
+    <p class="src">gipsyteam.com / Tom Boshoff (GTO Wizard), 12.12.2025. Другие методики дают 15–30% в зависимости от определения «игрока» — честный диапазон 5–15%.</p>
+  </div>
+
+  <div class="card">
+    <h3>Рейкбек — не бонус, а условие выживания</h3>
+    <p><span class="term" tabindex="0" data-d="Рейкбек (rakeback) — возврат части уплаченного рейка игроку через программу лояльности рума. На низких лимитах составляет 25–50% итогового дохода.">Рейкбек</span> — возврат части рейка. На NL10 рейк стоит около −9 ББ/100 — нужно играть лучше поля на 5+ ББ/100, только чтобы выйти в ноль без рейкбека. Поэтому выбор рума по эффективному рейку — это не «оптимизация потом», а решение с первого дня. Рейкбек = 25–50% итогового дохода лоу-стейкс профи.</p>
+  </div>
+
+  <div class="card">
+    <h3>Экосистема сжимается — принимай это трезво</h3>
+    <ul>
+      <li>Глобальный онлайн-трафик: пик ~32 000 одновременных игроков (начало 2024) → 22–24 тыс. к середине 2025. Минус ~30%. Меньше рекреационных денег в пуле.</li>
+      <li>Боты и запрещённый софт — документированная проблема: GGPoker забанил 31 аккаунт за solver-помощь перед WSOP 2025, PartyPoker провёл крупнейшую антибот-чистку.</li>
+      <li>Известные профи уходят сами: Ванесса Селбст («никакой стабильности, никакой страховки»), Даг Полк («это ощущалось как рутина»).</li>
+    </ul>
+    <p class="src">rakerace.com (27.08.2025), pokernews.com, card player серия «Why Do So Many Poker Pros Die Broke»</p>
+    <div class="warn"><b>Три условия, при которых в про идти НЕ стоит</b> (запомни как гейты для урока 5.4):
+      <ol>
+        <li>Нет банкролла 50–100 бай-инов ПЛЮС отдельного резерва на жизнь.</li>
+        <li>План опирается на онлайн без защищённого от ботов рума.</li>
+        <li>Нет письменного exit-критерия («12 мес без плюса → стоп»).</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Доля игроков в плюсе после рейка на NL10–NL100?</p>
+      <button class="opt">Около 30%</button>
+      <button class="opt" data-x="1">Около 7–9%</button>
+      <button class="opt">Около 50%</button>
+      <div class="exp">7,5–9% по трекинг-данным. До рейка — 42–53%: рейк переворачивает половину потенциальных победителей.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Почему рейкбек критичен на низких лимитах?</p>
+      <button class="opt">Это приятный бонус ~5% дохода</button>
+      <button class="opt" data-x="1">Он составляет 25–50% итогового дохода; без него микро почти непробиваемы</button>
+      <button class="opt">Он не важен</button>
+      <div class="exp">Рейк на NL10 ≈ −9 ББ/100. Рейкбек возвращает существенную часть и делает игру плюсовой.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 4.4</span> Что определяет твой винрейт?</p>
+      <button class="opt">Абсолютное мастерство</button>
+      <button class="opt" data-x="1">Разница между тобой и соперниками (+ рейк как общий враг)</button>
+      <div class="exp">Относительная игра: ищи столы, где ты выше среднего, и рум с хорошим рейкбеком.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l51" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 5.2 ============ -->
+<section class="module" id="l52">
+  <div class="lmeta">Уровень 5 · Урок 2 из 5 · ⏱ ~11 минут</div>
+  <h2>Как учатся лучшие</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Разница между «играю 5 лет» и «имею 5 лет опыта» — система обучения. Здесь — конкретный рабочий процесс: как разбирать руки, сколько учиться и как это делают те, кто дошёл. Это сердце всего курса: навык, который сам себя улучшает.</p>
+
+  <div class="card">
+    <h3>Соотношение учёба : игра</h3>
+    <table>
+      <tr><th>Этап</th><th>Учёба : Игра</th></tr>
+      <tr><td>Новичок</td><td>3 : 1 в пользу учёбы</td></tr>
+      <tr><td>Стабильный плюсовый регуляр</td><td>~1 : 1 (минимум 20% учёбы)</td></tr>
+      <tr><td>На плато / при подъёме лимита</td><td>2 : 1 в пользу учёбы</td></tr>
+    </table>
+    <p>Маркер переключения: если за 100 раздач ты запутался более чем в ~10 — сигнал вернуться от игры к учёбе.</p>
+    <p class="src">SplitSuit / RedChip; Даг Полк: 1 час учёбы на 2 часа игры</p>
+  </div>
+
+  <div class="card">
+    <h3>Протокол разбора одной руки (главный навык)</h3>
+    <p>Сведено по трём школам (SplitSuit, PokerCoaching, CheckReplay):</p>
+    <ol>
+      <li><b>Запиши руку целиком</b> до анализа: позиция, стеки, карты, действия по улицам, результат, первая интуиция «что показалось странным».</li>
+      <li><b>Пересмотри без оценок</b> — восстанови контекст (кто соперник, его стек, паттерны).</li>
+      <li><b>Посчитай матчасть</b> — банк на каждой улице, пот-оддсы, эквити.</li>
+      <li><b>Определи диапазон соперника</b> на каждой улице — фундамент всего разбора («с чем он так играет?»).</li>
+      <li><b>Оцени каждое своё решение</b> против этого диапазона: всё ещё считаю лучшим? другой сайзинг дал бы больше?</li>
+      <li><b>Найди ОДНУ ключевую развилку</b>, от которой зависела прибыльность руки, — разбери её глубоко.</li>
+      <li><b>Запиши урок одной строкой.</b> Без письменной фиксации разбор не закрепляется.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Тест «плохая игра или плохое невезение»</h3>
+    <p>Как отличить свою ошибку от дисперсии (иначе будешь чинить то, что не сломано):</p>
+    <ol>
+      <li>Бери руки, помеченные как «потерялся», а не банальные бэд-биты.</li>
+      <li>Если деньги зашли в банк на олл-ине — проверь <b>эквити на момент олл-ина</b>. Был фаворитом → это невезение, не ошибка.</li>
+      <li>Ищи <b>повторяющийся</b> паттерн проигрыша в одном типе спота — вот это лик. Единичный случай — дисперсия.</li>
+      <li>Не списывай все проигрыши на удачу, а выигрыши на скилл — эта асимметрия убивает прогресс.</li>
+    </ol>
+    <p class="src">blackrain79.com, splitsuit.com, checkreplay.com — 2025-2026</p>
+  </div>
+
+  <div class="card">
+    <h3>Как учился Федор Хольц — метод, а не талант</h3>
+    <p>Один из самых успешных игроков поколения ($30 млн+ призовых до 25 лет) начинал <b>проигрывающим</b> в 20-евровых турнирах. Его прорыв — не озарение, а <b>учебные группы</b>: он собрал команды немецких игроков-ровесников, которые вместе разбирали руки, обменивались находками и ездили на турниры. Позже построил на этом же принципе школу PokerCode. Вывод для тебя: <span class="term" tabindex="0" data-d="Study group — группа игроков схожего уровня, регулярно разбирающих руки вместе. Одна тема на встречу, взаимная подотчётность.">учебная группа</span> из 3–4 человек ускоряет рост сильнее, чем одиночное вариво.</p>
+    <p class="src">mypokercoaching.com, gipsyteam.com интервью Хольца</p>
+  </div>
+
+  <div class="card">
+    <h3>Недельный график для работающего человека</h3>
+    <ul>
+      <li>Минимум для заметного прогресса — 3–4 часа учёбы в неделю.</li>
+      <li>Одна тема на неделю (например «3-бет поты»), 2 гайда по ней от разных тренеров.</li>
+      <li>30-минутные блоки (утро/обед) встраиваются легче длинных сессий — регулярность важнее общего объёма.</li>
+      <li>Дневник после каждой сессии, 10–15 минут: результат, спорные руки, эмоции, цель на следующий раз.</li>
+    </ul>
+    <p class="src">splitsuit.com weekly study guide, mypokercoaching.com poker journal</p>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Первый шаг протокола разбора руки?</p>
+      <button class="opt">Сразу открыть солвер</button>
+      <button class="opt" data-x="1">Записать руку целиком до анализа</button>
+      <button class="opt">Спросить в чате «где ошибка?»</button>
+      <div class="exp">Сначала фиксация фактов и контекста, только потом оценка. Иначе разбор искажён знанием исхода.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Проиграл олл-ин, но эквити на момент захода денег было в твою пользу. Это…</p>
+      <button class="opt" data-x="1">Невезение (дисперсия), а не ошибка</button>
+      <button class="opt">Однозначно ошибка — ты же проиграл</button>
+      <button class="opt">Повод сменить стратегию</button>
+      <div class="exp">Был фаворитом при заходе денег → решение верное, результат — дисперсия. Чинить нечего.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 5.1</span> Кто главные противники игрока?</p>
+      <button class="opt">Только соперники за столом</button>
+      <button class="opt" data-x="1">Рейк и дисперсия</button>
+      <div class="exp">Даже обыгрывая соперников, можно быть в минусе из-за рейка. А дисперсия скрывает результат на дистанции.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l52" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 5.3 ============ -->
+<section class="module" id="l53">
+  <div class="lmeta">Уровень 5 · Урок 3 из 5 · ⏱ ~10 минут · важно для тебя лично</div>
+  <h2>Закон: где тебе играть легально</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Ты живёшь в Варшаве — и это напрямую определяет, где ты вообще можешь играть по закону. Этот урок собран по первоисточникам (тексты закона, сайт Минфина). Это не юридическая консультация, но карта рисков, которую большинство игроков не читает, пока не поздно.</p>
+
+  <div class="card">
+    <h3>Онлайн из Польши: легального покера нет</h3>
+    <ul>
+      <li>Закон о азартных играх (ustawa o grach hazardowych, ред. 2025) — госмонополия на онлайн-казино. Единственный легальный оператор Total Casino <b>покер не предлагает</b>. Легального онлайн-покера в стране просто нет.</li>
+      <li>Риски игрока на зарубежном руме: административный штраф <b>100% выигрыша</b> + уголовно-налоговая гривна.</li>
+      <li>Документированных дел против рядовых онлайн-игроков не найдено (enforcement бьёт по организаторам), но реальный рычаг — налоговый: <b>75%</b> на «доход из нераскрытых источников» без документов о происхождении денег.</li>
+    </ul>
+    <p class="src">lexlege.pl, gov.pl/web/finanse, hazard.mf.gov.pl — verified 07.07.2026</p>
+  </div>
+
+  <div class="card">
+    <h3>Важная поправка про Варшаву: живой кэш тоже ограничен</h3>
+    <p>Первая волна ресёрча дала оптимистичную картину по казино Варшавы. Углублённая проверка юридических источников (ICLG, Chambers, Vixio) внесла корректировку:</p>
+    <div class="warn"><b>Классический кэш NL Hold'em в частных казино Польши юридически ограничен</b> — разрешены в основном турниры (под уведомление Минфину) и «банковские» разновидности покера против казино, а не привычный кэш-стол игрок-против-игрока. Casinos Poland (Marriott, Al. Jerozolimskie 65/79) и Hit — работают, но для <b>регулярного</b> NL-кэша это не полноценная площадка. Есть даже парламентская инициатива о либерализации кэш-покера — то есть сейчас он зажат.</div>
+    <p class="src">iclg.com/gambling-laws Poland 2026, vixio.com (инициатива депутата), против маркетингового somuchpoker — доверяем юридическим источникам. Verified 07.07.2026</p>
+  </div>
+
+  <div class="card">
+    <h3>Твоя реальная легальная база — Чехия (6–7 часов от Варшавы)</h3>
+    <p>Здесь ресёрч дал сильный практический ответ. Чехия с 2024 официально принимает международных игроков, и там же — крупнейшая покерная площадка континентальной Европы:</p>
+    <table>
+      <tr><th>Площадка</th><th>Игры и лимиты</th><th>Детали</th></tr>
+      <tr><td><b>King's Resort, Rozvadov</b> (прямо у границы с Германией, ~6-7 ч от Варшавы)</td><td>NL Hold'em €1/€2 (макс бай-ин €500), €1/€3, €2/€5; PLO от €2/€2; 24/7</td><td>Рейк 5%, потолок €20 на малых столах (снижен в 2025). Крупнейший покер-зал Европы, хост EPT Prague</td></tr>
+      <tr><td><b>Прага — Banco Casino, King's Prague (Hilton)</b></td><td>Hold'em/Omaha от 25/50 CZK; полный спектр турниров</td><td>EPT Prague, сателлиты от €0,50</td></tr>
+    </table>
+    <p><b>Двойной бонус Чехии:</b> легальный лайв + легальный онлайн (для игрока там), налог 15% с выигрыша свыше ~€2000/год. Плюс налоговая тонкость: выигрыш на руме с лицензией ЕС/ЕЭЗ освобождён от польского PIT — но это не отменяет запрета на саму игру с территории Польши, поэтому «играть в поездке» — рабочая формула, а «играть из Варшавы через VPN» — нет.</p>
+    <p class="src">kings-resort.com (2025), somuchpoker.com Czech guide, khg.pl (12.10.2025). Перед серьёзными объёмами — час польского налогового юриста.</p>
+  </div>
+
+  <div class="card">
+    <h3>Первый раз в казино: чеклист этикета</h3>
+    <ul>
+      <li>Оплати бай-ин на кассе, получи фишки; крупные номиналы держи на виду.</li>
+      <li>Ставь весь чек одним движением — довнос по частям («string bet») запрещён.</li>
+      <li>Действуй строго в свою очередь.</li>
+      <li>Не обсуждай текущую раздачу, пока она не сыграна.</li>
+      <li>Знаешь, что выиграл — открывай сразу, не тяни (no slow-roll).</li>
+    </ul>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Легально ли играть онлайн-покер из Варшавы на зарубежном руме?</p>
+      <button class="opt">Да, если рум лицензирован в ЕС</button>
+      <button class="opt" data-x="1">Нет — игра с территории Польши под запретом; лицензия ЕС снимает налог, но не запрет</button>
+      <button class="opt">Да, без ограничений</button>
+      <div class="exp">Освобождение от налога ≠ право играть с территории PL. Легальная формула — играть физически вне Польши.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Твоя ближайшая полноценная легальная площадка для регулярного лайв-кэша?</p>
+      <button class="opt">Casino в Варшаве</button>
+      <button class="opt" data-x="1">King's Rozvadov / Прага (Чехия)</button>
+      <button class="opt">Дома онлайн</button>
+      <div class="exp">Кэш в польских казино ограничен; Чехия даёт и легальный лайв, и легальный онлайн для игрока там.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. Главный практический рычаг риска онлайн-игры из Польши?</p>
+      <button class="opt">Тюрьма</button>
+      <button class="opt" data-x="1">Налоговый: 75% на недокументированный доход + штраф 100% выигрыша</button>
+      <div class="exp">Облав на игроков не задокументировано, но налоговый механизм реален. Отсюда важность чистой истории транзакций.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l53" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 5.4 ============ -->
+<section class="module" id="l54">
+  <div class="lmeta">Уровень 5 · Урок 4 из 5 · ⏱ ~9 минут</div>
+  <h2>Твой план: роадмап с гейтами</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Всё, что ты выучил, складывается в маршрут. Не «стать профи за год» (это, честно, маркетинг при full-time работе), а фазы с гейтами, которые открываются данными, а не мечтой. Реалистичный горизонт — 2–4 года.</p>
+
+  <div class="card">
+    <h3>Фаза 0 · Подготовка (месяц 0)</h3>
+    <ul>
+      <li>Пройди этот курс. Прими три решения письменно: банкролл-карман, exit-критерий, часы в неделю (реалистично 10–15 при работе).</li>
+      <li>Определись с легальной базой из урока 5.3: поездки в Чехию + учёба дома.</li>
+      <li>Собери бесплатный стек (урок 5.5). Бюджет фазы ~$0–100.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Фаза 1 · Фундамент (месяцы 1–3)</h3>
+    <ul>
+      <li>Микролимиты / самые мелкие лайв-игры в поездках. Учёба : игра = 3 : 1.</li>
+      <li>Фокус: позиция, пот-оддсы, стартовые руки, дисциплина фолда (Уровни 1–3).</li>
+      <li><b>Гейт → Фаза 2:</b> набрал объём с плюсом после рейка; разбор 3–5 рук после каждой сессии стал привычкой.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Фаза 2 · Ремесло (месяцы 4–9)</h3>
+    <ul>
+      <li>Подключи платный тренажёр и структурный курс (урок 5.5). Учёба : игра = 1 : 1.</li>
+      <li>Фокус: 3-бет поты, контбет по текстурам, заметки на соперников, учебная группа.</li>
+      <li><b>Гейт → Фаза 3:</b> устойчивый плюс на дистанции; банкролл 40+ бай-инов следующего лимита; тильт-протокол работает (ноль сессий, законченных «отыгрышем»).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Фаза 3 · Решение (месяцы 12–24+)</h3>
+    <ul>
+      <li>Веди покер как бизнес: hourly, эффективный рейк, объём — таблицей, ежемесячно.</li>
+      <li>Только здесь встаёт вопрос «профи или сильное хобби».</li>
+      <li><b>Критерии ЗА полный переход:</b> 12 мес документированного плюса + банкролл 67+ бай-инов + резерв на жизнь 6+ мес + план легальной юрисдикции.</li>
+    </ul>
+    <div class="warn"><b>Exit-критерий (подписывается в Фазе 0):</b> 12 месяцев честного учёта без устойчивого плюса после рейка → останавливаемся или остаёмся в статусе хобби с фиксированным бюджетом. Это не поражение — это то, что отличает игрока от лудомана. Помни три условия «НЕ идти» из урока 5.1.</div>
+  </div>
+
+  <div class="quiz">
+    <h3>Вспомни без подсказок</h3>
+    <div class="q">
+      <p class="qq">1. Что открывает переход между фазами?</p>
+      <button class="opt">Календарь: прошло 3 месяца</button>
+      <button class="opt" data-x="1">Данные: объём рук + плюс после рейка + банкролл-порог</button>
+      <button class="opt">Ощущение готовности</button>
+      <div class="exp">Гейты по данным — защита от самообмана. Время само по себе ничего не открывает.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">2. Почему «профи за 12 месяцев» — маркетинг для твоей ситуации?</p>
+      <button class="opt">Покер мёртв</button>
+      <button class="opt" data-x="1">Единственная лестница таких сроков предполагает ~100k рук/мес — несовместимо с full-time работой</button>
+      <button class="opt">Нужен врождённый талант</button>
+      <div class="exp">При 10–15 часах в неделю умножай ожидаемые сроки в 2–3 раза. Отсюда горизонт 2–4 года.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+    <div class="q">
+      <p class="qq">3. <span class="repeat">повтор 5.1</span> Одно из трёх условий, при которых в про идти НЕ стоит?</p>
+      <button class="opt">Нет любимого покер-рума</button>
+      <button class="opt" data-x="1">Нет письменного exit-критерия</button>
+      <div class="exp">Также: нет банкролла + резерва; план на онлайн без защиты от ботов. Три гейта из урока 5.1.</div>
+      <button class="retry">Попробовать снова</button>
+    </div>
+  </div>
+  <button class="completeBtn" data-m="l54" disabled>Завершить урок</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены верно.</div>
+</section>
+
+<!-- ============ 5.5 ============ -->
+<section class="module" id="l55">
+  <div class="lmeta">Уровень 5 · Урок 5 из 5 · ⏱ ~10 минут · библиотека</div>
+  <h2>Библиотека: что читать, смотреть, покупать</h2>
+  <p class="hook">🎯 <b>Зачем этот урок.</b> Финал курса — не «до свидания», а «вот куда идти дальше». Это кураторский список, а не всё подряд: каждый пункт с вердиктом практиков и пометкой, для какого ты уровня. Плюс — карта разводов, чтобы не потерять деньги на «школах».</p>
+
+  <div class="card">
+    <h3>Книги по уровням</h3>
+    <table>
+      <tr><th>Уровень</th><th>Книга</th><th>Почему / оговорка</th></tr>
+      <tr><td>База</td><td>Дэвид Склански, «Теория покера»</td><td>Источник понятий, которыми пользуется вся индустрия (фундаментальная теорема, пот-оддсы). Читать за принципы; лимитовые разделы устарели. Есть русский перевод</td></tr>
+      <tr><td>База</td><td>Нэйтан Уильямс, «Бьём микролимиты» (Crushing the Micros)</td><td>Самая практичная для старта именно на NL2–NL10. Русский перевод есть</td></tr>
+      <tr><td>Психология</td><td>Джаред Тендлер, «The Mental Game of Poker»</td><td>Канон по тильту (7 типов, Injecting Logic из урока 4.3). «Игры разума» по-русски</td></tr>
+      <tr><td>Турниры</td><td>Дэн Харрингтон, «Харрингтон о холдеме»</td><td>Лучшее введение в позиционное мышление; формулу M-ratio практики уже не используют. Русский перевод есть</td></tr>
+      <tr><td>Плато</td><td>Томми Анджело, «Elements of Poker»</td><td>Философия и мышление (Inchworm), а не тактика. Для застрявших, не для нуля</td></tr>
+    </table>
+    <div class="warn"><b>Что НЕ читать новичку:</b> Дойл Брансон «Super System» (почти 50 лет, конкретика мертва — только как история); Negreanu MasterClass (по отзывам — «явно не для чистого новичка», много предполагаемых знаний).</div>
+  </div>
+
+  <div class="card">
+    <h3>Бесплатное видео и платные курсы</h3>
+    <ul>
+      <li><b>YouTube (бесплатно, обучающее, не стримы):</b> Jonathan Little / PokerCoaching (самый системный большой корпус), BenCB, Gripsed (Evan Jarvis). Для intermediate — Doug Polk.</li>
+      <li><b>RU-видео:</b> Андрей «BabyShark» Козленко (образовательные разборы), Михаил «Иннер» Шаламов.</li>
+      <li><b>Платный курс для нуля с признанием практиков:</b> «From the Ground Up» Питера Кларка (Run It Once, ~$50) — прямые отзывы «super value, too cheap». RunItOnce Essential — $24,99/мес.</li>
+      <li><b>Тренажёр:</b> GTO Wizard (бесплатный тир — только «пощупать», рабочий — от ~$26–49/мес; сверяй цену на checkout, источники расходятся).</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Русскоязычная сцена и карта разводов</h3>
+    <p><b>Живо и полезно:</b> GipsyTeam — крупнейший RU-форум, «Самоучитель» как карта местности + секция обучения; используй форум, чтобы <b>проверять любую школу перед оплатой</b>.</p>
+    <div class="warn"><b>Красные флаги «школ» (паттерны из отзывов сообщества):</b>
+      <ul>
+        <li>«Бесплатное обучение», но обязательная регистрация в руме по их реф-ссылке — школа зарабатывает на твоём рейке, не на твоём успехе.</li>
+        <li>Контракт «до результата» с кабальными условиями: требование 5000–20000 рук/мес, невозврат денег «если не играл». Задокументированный кейс: $1000 за курс, ученик в минусе $750, вместо программы — «наиграй 10к рук и пришли вопросы».</li>
+        <li>Заявляют десятки тысяч учеников, но публичных success-историй единицы — сам по себе сигнал.</li>
+      </ul>
+      Проверяй: реф-привязка к руму, расплывчатый возврат денег, отсутствие структурной программы.</div>
+  </div>
+
+  <div class="card">
+    <h3>Документалки и подкасты (для контекста и мотивации)</h3>
+    <ul>
+      <li><b>KidPoker</b> (Netflix) — путь Негреану, эволюция профессии.</li>
+      <li><b>Bet Raise Fold</b> — история онлайн-бума и «Чёрной пятницы» 2011.</li>
+      <li><b>High Roller: The Stu Ungar Story</b> — талант без дисциплины, идеально к Уровню 4.</li>
+      <li><b>Подкасты:</b> Thinking Poker (сбалансированный), Red Chip Poker (мини-коучинг).</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Реальные пути, чтобы помнить обе стороны</h3>
+    <ul>
+      <li><b>Никита Бодяковский</b> (Беларусь): первый лайв-турнир 2010, 4-е место, приз $5610 → карьерные ~$38 млн. Шахматы в детстве, годы работы. Верифицировано.</li>
+      <li><b>Артур Мартиросян</b> (Россия): спины по $7 → турниры по $100k за ~3 года. 2000 спинов «в ноль» перед прорывом — путь через объём, не через удачу.</li>
+      <li><b>Andrew_Elvis</b> (инженер, Сыктывкар): три захода за 16 лет, уволился в 2023, первый месяц — 293 турнира по $1,5, профит +$12. Реализм без миллионов.</li>
+      <li><b>Гус Хансен</b> (урок 4.4): −$20 млн. Обратная сторона.</li>
+    </ul>
+    <p class="src">gipsyteam.ru, cardmates, pokeroff, HighStakesDB — verified 07.07.2026</p>
+  </div>
+
+  <div class="tip"><b>Ты дошёл до конца.</b> Дальше — не чтение, а цикл: маленькая ставка → сессия → разбор 3–5 рук по протоколу 5.2 → одна строка в дневник → повтор. Курс дал карту; маршрут проходят руками. Удачи за столом — и помни exit-критерий.</div>
+  <button class="completeBtn" data-m="l55" disabled>Завершить курс 🎉</button>
+  <div class="gateNote">Кнопка откроется, когда все вопросы решены (в этом уроке квиза нет — просто отметь завершение).</div>
+</section>
+
+<!-- ============ ГЛОССАРИЙ ============ -->
+<section class="module" id="gl">
+  <div class="lmeta">Справочник · всегда открыт</div>
+  <h2>📖 Глоссарий</h2>
+  <p class="hook">Все термины курса в одном месте, простым языком. В уроках они подчёркнуты пунктиром — наведи, и выскочит определение. Здесь — полный список для повторения.</p>
+  <div class="card gloss">
+    <dl>
+      <dt>Банк (pot)</dt><dd>Все фишки, поставленные в текущей раздаче. Достаются победителю.</dd>
+      <dt>Блайнды</dt><dd>Обязательные ставки вслепую слева от баттона. Большой блайнд (ББ) — базовая единица измерения всего в покере.</dd>
+      <dt>ББ</dt><dd>Большой блайнд. «Стек 100 ББ», «выиграл 5 ББ/100» — универсальный язык покеристов.</dd>
+      <dt>Баттон (BTN)</dt><dd>Метка дилера и лучшая позиция за столом: после флопа ходишь последним.</dd>
+      <dt>Позиция</dt><dd>Место в очереди решений. «В позиции» — ходишь после соперника, «без позиции» (OOP) — раньше.</dd>
+      <dt>Улицы</dt><dd>Этапы раздачи: префлоп → флоп (3 общие карты) → тёрн (4-я) → ривер (5-я).</dd>
+      <dt>Шоудаун</dt><dd>Вскрытие карт в конце. Лучшие 5 карт из 7 забирают банк.</dd>
+      <dt>Олл-ин</dt><dd>Ставка всего стека.</dd>
+      <dt>Кикер</dt><dd>Старшая «свободная» карта, решает спор при равных комбинациях.</dd>
+      <dt>Пот-оддсы</dt><dd>Цена колла ÷ итоговый банк = минимальная частота выигрыша для прибыльного колла.</dd>
+      <dt>Эквити</dt><dd>Вероятность, что твоя рука лучшая к вскрытию. Сравнивается с пот-оддсами.</dd>
+      <dt>Ауты</dt><dd>Карты, достраивающие твою руку до сильнейшей. Правило 4 и 2: ауты×4 на флопе, ×2 на тёрне ≈ эквити %.</dd>
+      <dt>Диапазон (range)</dt><dd>Весь набор рук, с которыми игрок делает данное действие. Мыслить диапазонами, а не одной рукой.</dd>
+      <dt>Одномастные / разномастные</dt><dd>Suited (s) — одной масти, offsuit (o) — разных.</dd>
+      <dt>Лимп</dt><dd>Вход простым коллом без повышения. На микро — частый признак слабого игрока.</dd>
+      <dt>Fold equity</dt><dd>Доля выигрыша от того, что соперник может сдаться. Есть у ставящего, нет у коллирующего.</dd>
+      <dt>Контбет (c-bet)</dt><dd>Ставка на флопе от того, кто повышал до флопа.</dd>
+      <dt>Эксплойт</dt><dd>Подстройка под конкретные ошибки конкретного соперника. Главное оружие на низких лимитах.</dd>
+      <dt>GTO</dt><dd>Идеально сбалансированная «неуязвимая» стратегия. Нужна против сильных; против слабых прибыльнее эксплойт.</dd>
+      <dt>Calling station / nit / maniac</dt><dd>«Телефон» (коллирует всё), «скала» (только премиум), «маньяк» (агрессия без разбора).</dd>
+      <dt>Кэш / MTT</dt><dd>Кэш — фишка = деньги, встал когда захотел. MTT — турнир на вылет, деньги верхним ~15%.</dd>
+      <dt>Пуш-фолд</dt><dd>Режим короткого стека (≤15 ББ): только олл-ин или фолд.</dd>
+      <dt>ICM</dt><dd>Модель перевода турнирных фишек в деньги. Главный вывод: терять фишки болезненнее, чем выигрывать.</dd>
+      <dt>Сателлит</dt><dd>Отбор с маленьким входом, приз — билет на дорогой турнир (путь Манимейкера).</dd>
+      <dt>Банкролл</dt><dd>Касса только на покер, отдельно от денег на жизнь. Меряется в бай-инах.</dd>
+      <dt>Бай-ин</dt><dd>Вход за стол, обычно 100 ББ.</dd>
+      <dt>Шот</dt><dd>Пробная игра на лимите выше с ограниченным бюджетом и правилом отката.</dd>
+      <dt>Дисперсия</dt><dd>Естественный разброс результатов. Апсвинг — везение, даунсвинг — невезение; и то, и другое нормально.</dd>
+      <dt>Тильт</dt><dd>Игра под эмоцией вместо расчёта. 7 типов по Тендлеру, тушится протоколом Injecting Logic.</dd>
+      <dt>Рейк / рейкбек</dt><dd>Комиссия рума с банка / возврат её части. Рейк — главный невидимый враг; рейкбек — 25–50% дохода на низких лимитах.</dd>
+      <dt>Table selection</dt><dd>Выбор столов, где ты сильнее среднего. Недооценённый навык (см. кейс Хансена).</dd>
+      <dt>Study group</dt><dd>Группа 3–4 игроков, вместе разбирающих руки. Метод Федора Хольца.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ ФЛЕШ-КАРТЫ ============ -->
+<section class="module" id="fc">
+  <div class="lmeta">Тренажёр · всегда открыт</div>
+  <h2>🃏 Флеш-карты</h2>
+  <p class="hook">Активное вспоминание — самый доказанный способ запоминать надолго (сильнее перечитывания). Кликни карту, чтобы перевернуть; пройди все, потом ещё раз через день — так работает интервальное повторение.</p>
+  <div id="flash">
+    <div id="flashCard">Кликни, чтобы начать</div>
+    <div class="ctrl">
+      <button id="fPrev">← Назад</button>
+      <button id="fFlip">Перевернуть</button>
+      <button id="fNext">Дальше →</button>
+    </div>
+    <div id="flashCount"></div>
+  </div>
+</section>
+
+<div class="navRow">
+  <button id="prevMod">← Предыдущий</button>
+  <button id="nextMod">Следующий →</button>
+</div>
+<p class="src" style="margin:26px 0 40px">Курс собран 07.07.2026 через deep-research (16 агентов на модели sonnet в 3 волны: педагогика, канон ресурсов, знаменитые раздачи, стратегия, экономика, легальность, разбор рук, турниры, лайв, RU-корпус). Дизайн уроков — по доказательной методике: одна идея на урок, термин после объяснения, разобранный пример перед практикой, квиз на вспоминание, гейт по усвоению, повтор вперемешку. Полный отчёт с источниками — RESEARCH-REPORT.md рядом. Перепроверяй перишеблы (цены, законы, реестры) раз в квартал.</p>
+
+</main>
+</div>
+<script>
+/* ================= данные разборов раздач ================= */
+function C(t){ // "Ks" -> styled card span
+  var r=t[0], s=t[1];
+  var suit={s:'♠',h:'♥',d:'♦',c:'♣'}[s];
+  return '<span class="pcard '+s+'">'+r+suit+'</span>';
+}
+function B(str){ return str.split(' ').map(C).join(''); }
+
+var HANDS={
+ 'wt-mm':{
+   done:false,
+   steps:[
+    {board:'', label:'Префлоп', info:'Хедз-ап, финал WSOP 2003. Ты — Крис Манимейкер на баттоне.',
+     log:'Твои карты: '+B('Ks 7h')+' — король с семёркой, разных мастей. Слабовато. Farha в большом блайнде (его карты '+B('Qs 9h')+' ты не видишь). Ты повышаешь до 2,5 ББ, Farha уравнивает.',
+     q:{q:'K7 разномастные — средне-слабая рука. Повышать с баттона?',
+        opts:[{t:'Да — баттон даёт позицию, а давление часто забирает банк сразу',correct:true},
+              {t:'Нет — сбросить, рука слишком слабая',correct:false},
+              {t:'Пойти олл-ин',correct:false}],
+        exp:'С баттона (лучшая позиция, урок 2.1) повышают почти половину рук. K7 сам по себе слаб, но позиция и fold equity делают рейз прибыльным.'}},
+    {board:'9s 2d 6s', label:'Флоп', info:'В банке ~5 ББ.',
+     log:'Флоп '+B('9s 2d 6s')+'. У тебя лишь король-хай — ни пары. Но обрати внимание: две твои карты... нет, у тебя две пики? Нет — только '+C('Ks')+'. Есть бэкдор к пикам и оверкарта K. У Farha тихо — топ-пара девяток. Оба чекают.',
+     q:null},
+    {board:'9s 2d 6s 8s', label:'Тёрн', info:'Пришла '+C('8s')+'.',
+     log:'Теперь у тебя флеш-дро (пики: '+C('Ks')+' + две на борде + ещё одна) и подключается стрит-потенциал. Farha ставит 7,5 ББ. Ты повышаешь до 20 ББ. Farha уравнивает.',
+     q:{q:'У тебя пока НЕТ готовой руки — только недострой. Как называется такой агрессивный рейз?',
+        opts:[{t:'Полублеф (semi-bluff) — давишь сейчас, но есть ауты доехать',correct:true},
+              {t:'Ставка на ценность',correct:false},
+              {t:'Чистый блеф без шансов',correct:false}],
+        exp:'Полублеф: ты можешь выиграть двумя путями — соперник сдастся сейчас ИЛИ придёт пика/карта на стрит. Это агрессия из урока 3.2 с подстраховкой.'}},
+    {board:'9s 2d 6s 8s 3h', label:'Ривер', info:'Последняя карта — '+C('3h')+'.',
+     log:'Пика не пришла, стрит не собрался. У тебя '+B('Ks 7h')+' — король-хай, НИЧЕГО. Farha чекает. Твой ход, весь стек ещё в игре.',
+     q:{q:'У тебя пустышка. Но какую историю рассказывали твои ставки на тёрне? Что делать?',
+        opts:[{t:'Олл-ин — довести историю силы до конца, заставить Farha сбросить',correct:true},
+              {t:'Чек — сдаться, всё равно проиграю на вскрытии',correct:false},
+              {t:'Поставить чуть-чуть',correct:false}],
+        exp:'Твоя линия рассказывала про сильную руку. Чек тут = сдача. Только максимальное давление реализует fold equity — единственный способ выиграть с король-хай.'}},
+    {board:'9s 2d 6s 8s 3h', label:'Развязка', info:'',
+     log:'Ты идёшь олл-ин. Farha долго думает, произносит знаменитое «you must have missed your straight draw»... и <b>сбрасывает пару девяток</b> — лучшую руку. Банк твой. Через год Манимейкер выигрывает турнир, и мир захлёстывает покерный бум.',
+     q:null}
+   ],
+   moral:'Полублеф на тёрне превратился в чистый блеф на ривере — и сработал. Урок: последовательная история из ставок давит сильнее, чем твои реальные карты. Farha имел лучшую руку и всё равно сдался, потому что твой рассказ был убедительнее.'
+ },
+ 'wt-dwan':{
+   done:false,
+   steps:[
+    {board:'', label:'Префлоп', info:'High Stakes Poker. Ты — 22-летний Том Дван.',
+     log:'Твои карты: '+B('Qc Tc')+'. Barry Greenstein повышает до $2 500 (у него, как выяснится, '+B('Ah As')+' — тузы!). Все уравнивают: ты с '+B('Qc Tc')+' и Peter Eastgate с '+B('4h 2d')+'. Разыгрывается «семейный банк» на троих.',
+     q:null},
+    {board:'Td 2c 2s', label:'Флоп', info:'',
+     log:'Флоп '+B('Td 2c 2s')+'. У тебя топ-пара десяток. Greenstein ставит $10 000 (тузы). Ты повышаешь до $37 300. Eastgate уравнивает с '+B('4h 2d')+' — а у него ТРИПС двоек! Greenstein тоже коллирует.',
+     q:{q:'Ты в банке против двоих, оба проявили силу. Насколько крепка твоя пара десяток здесь?',
+        opts:[{t:'Слабая: почти наверняка позади и оверпары, и возможного трипса',correct:true},
+              {t:'Лучшая рука, надо ставить на ценность',correct:false},
+              {t:'Каре',correct:false}],
+        exp:'Пара десяток против ставки+двух коллов на спаренном борде — почти наверняка позади. Реально: и тузы Greenstein, и трипс Eastgate тебя бьют.'}},
+    {board:'Td 2c 2s 7d', label:'Тёрн', info:'В банке $133 500.',
+     log:'Тёрн '+B('7d')+' — тебе не помог. У тебя по-прежнему только пара десяток, заведомо хуже обоих соперников. Твой ход.',
+     q:{q:'Дван прочитал: у Eastgate почти точно двойка (трипс), у Greenstein — оверпара. Обе руки уязвимы к давлению. Что делаешь?',
+        opts:[{t:'Крупный блеф $104 200 — представляю каре/фулл-хаус, выбиваю обоих',correct:true},
+              {t:'Чек — сдаюсь, рука слишком слабая',correct:false},
+              {t:'Ставлю мелко на ценность',correct:false}],
+        exp:'Гениальность в чтении ОБОИХ диапазонов: на спаренном борде большой бет достоверно представляет каре/фулл. Даже трипс не может спокойно коллировать.'}},
+    {board:'Td 2c 2s 7d', label:'Развязка', info:'',
+     log:'Ты ставишь $104 200 в двух соперников с 7-хай... то есть с ничем. И <b>оба сбрасывают</b> — включая Eastgate с трипсом двоек. Дван позже оценил вероятность, что у Eastgate именно двойка, в 90%, и был уверен, что Greenstein расстанется с оверпарой.',
+     q:null}
+   ],
+   moral:'Блеф строится не на твоих картах, а на точном чтении диапазонов ВСЕХ соперников сразу — и на понимании, что даже готовая рука (трипс!) сбрасывается под правильным давлением на пугающем борде. Это fold equity из урока 3.2 в исполнении мастера.'
+ },
+ 'wt-ivey':{
+   done:false,
+   steps:[
+    {board:'7c Jd Js', label:'Флоп', info:'Monte Carlo Millions 2005. Ты — Phil Ivey.',
+     log:'Флоп '+B('7c Jd Js')+' — спаренный борд. У тебя нет пары (точные карты эпизода не задокументированы). Paul Jackson уравнивал блайнд с '+B('6h 5c')+' — у него тоже ничего. Ты ставишь $80 000 в чистый блеф.',
+     q:null},
+    {board:'7c Jd Js', label:'Ответ соперника', info:'',
+     log:'Jackson повышает твою ставку — а ведь у него тоже воздух, он блефует в ответ! Твой ход. У тебя по-прежнему ничего.',
+     q:{q:'Соперник повысил, у тебя пусто. Но борд спаренный, и его рейз выглядит подозрительно жидким. Что делаешь?',
+        opts:[{t:'Ре-рейз — продолжаю давить, представляю валета или фулл-хаус',correct:true},
+              {t:'Фолд — у меня же ничего',correct:false},
+              {t:'Колл и посмотреть тёрн',correct:false}],
+        exp:'Это война нервов. На спаренном борде убедительнее тот, кто представляет тройку валетов. Пассивная линия (фолд/колл) отдаёт банк — работает только давление.'}},
+    {board:'7c Jd Js', label:'Эскалация', info:'',
+     log:'Ты повышаешь до $150 000. Jackson рейзит ещё $150 000. Оба по-прежнему без пары, банк раздувается, и это уже чистая психологическая дуэль — кто моргнёт первым.',
+     q:{q:'Оба блефуют, оба это подозревают. Чем закончится такая «война»?',
+        opts:[{t:'Победит тот, кто окажет последнее убедительное давление',correct:true},
+              {t:'Победит тот, у кого случайно старше карта',correct:false},
+              {t:'Всегда делят банк',correct:false}],
+        exp:'Когда ни у кого нет руки, вскрытие проигрывает обоим — поэтому исход решает готовность продолжать давление, а не карты.'}},
+    {board:'7c Jd Js', label:'Развязка', info:'',
+     log:'Ты долго думаешь и идёшь олл-ин. Jackson не выдерживает и <b>сбрасывает</b>. Айви забирает крупный банк, не имея ни единой пары — как и его соперник.',
+     q:null}
+   ],
+   moral:'На спаренном борде, где ни у кого ничего, побеждает не рука, а нервы — тот, кто последним окажет убедительное давление. Чистая, доведённая до предела иллюстрация fold equity: оба игрока боролись исключительно за то, чтобы заставить другого сдаться.'
+ }
+};
+
+/* ================= движок разбора раздач ================= */
+function initWalkthrough(id){
+  var data=HANDS[id]; if(!data) return;
+  var root=document.getElementById(id); if(!root) return;
+  var shown=0; // сколько шагов раскрыто
+
+  function draw(){
+    var html='<div class="wtHead">🎬 Интерактивный разбор — думай раньше, чем увидишь развязку</div>';
+    var last=data.steps[shown-1] || data.steps[0];
+    var boardStr=(data.steps[shown-1]||{}).board || '';
+    // берём самый свежий непустой борд
+    for(var k=shown-1;k>=0;k--){ if(data.steps[k].board){ boardStr=data.steps[k].board; break; } }
+    html+='<div class="wtBoard"><div class="lbl">Общие карты</div>'+(boardStr?B(boardStr):'— пока пусто —')+'</div>';
+    html+='<div class="wtLog">';
+    for(var i=0;i<shown;i++){
+      var st=data.steps[i];
+      html+='<p class="'+(i===shown-1?'new':'')+'"><b style="color:var(--gold2)">'+st.label+'.</b> '+(st.info?'<span style="color:var(--dim)">'+st.info+'</span> ':'')+st.log+'</p>';
+    }
+    html+='</div>';
+
+    var cur=data.steps[shown-1];
+    if(cur && cur.q){
+      html+='<div class="wtQ" id="'+id+'-q"><div class="qq">'+cur.q.q+'</div>';
+      cur.q.opts.forEach(function(o,idx){ html+='<button data-c="'+(o.correct?1:0)+'">'+o.t+'</button>'; });
+      html+='<div class="exp" id="'+id+'-exp">'+cur.q.exp+'</div></div>';
+    }
+    if(shown<data.steps.length){
+      var needQ=cur && cur.q;
+      html+='<button class="wtNext" id="'+id+'-next"'+(needQ?' disabled':'')+'>'+(shown===0?'Начать разбор ▶':'Дальше ▶')+'</button>';
+    } else {
+      html+='<div class="moral" style="display:block">💡 <b>Чему учит:</b> '+data.moral+'</div>';
+    }
+    root.innerHTML=html;
+
+    // навесить обработчики
+    var nb=document.getElementById(id+'-next');
+    if(nb) nb.onclick=function(){ shown++; draw(); };
+    var qbox=document.getElementById(id+'-q');
+    if(qbox){
+      qbox.querySelectorAll('button').forEach(function(b){
+        b.onclick=function(){
+          if(qbox.classList.contains('locked')) return;
+          if(b.dataset.c==='1'){
+            b.classList.add('correct');
+            qbox.classList.add('locked');
+            document.getElementById(id+'-exp').style.display='block';
+            var n=document.getElementById(id+'-next'); if(n) n.disabled=false;
+          } else {
+            b.classList.add('wrong');
+            document.getElementById(id+'-exp').style.display='block';
+          }
+        };
+      });
+    }
+    // если разбор дошёл до конца — открыть кнопку завершения урока
+    if(shown>=data.steps.length){ data.done=true; refreshReady(); }
+  }
+  draw();
+}
+
+/* ================= состояние / прогресс ================= */
+var ORDER=['l11','l12','l13','l21','l22','l23','l24','l31','l32','l33','l34','l35','l41','l42','l43','l44','l51','l52','l53','l54','l55'];
+var ALWAYS=['gl','fc'];
+var WT={'l13':'wt-mm','l24':'wt-dwan','l34':'wt-ivey'};
+var st=JSON.parse(localStorage.getItem('pokerV2')||'{}');
+st.done=st.done||{}; st.unlockAll=st.unlockAll||false;
+var cur=st.cur||'l11';
+function save(){ st.cur=cur; localStorage.setItem('pokerV2',JSON.stringify(st)); }
+
+function isUnlocked(id){
+  if(ALWAYS.indexOf(id)>=0) return true;
+  if(st.unlockAll) return true;
+  var i=ORDER.indexOf(id);
+  if(i<=0) return true;
+  return !!st.done[ORDER[i-1]];
+}
+
+var navItems=document.querySelectorAll('.nav-item');
+function show(id){
+  if(!isUnlocked(id)){ return; }
+  cur=id; save();
+  document.querySelectorAll('.module').forEach(function(s){ s.classList.remove('visible'); });
+  var el=document.getElementById(id); if(el) el.classList.add('visible');
+  navItems.forEach(function(n){ n.classList.toggle('active', n.dataset.l===id); });
+  refreshReady();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+navItems.forEach(function(n){ n.addEventListener('click',function(){ show(n.dataset.l); }); });
+
+function renderNav(){
+  var d=0;
+  navItems.forEach(function(n){
+    var id=n.dataset.l;
+    var done=!!st.done[id];
+    n.classList.toggle('completed',done);
+    var unlocked=isUnlocked(id);
+    n.classList.toggle('locked',!unlocked);
+    // значок замка
+    var lk=n.querySelector('.lockIco');
+    if(!unlocked && !lk && ALWAYS.indexOf(id)<0){
+      var s=document.createElement('span'); s.className='lockIco'; s.textContent='🔒'; n.appendChild(s);
+    } else if(unlocked && lk){ lk.remove(); }
+    if(ORDER.indexOf(id)>=0 && done) d++;
+  });
+  document.getElementById('progressBar').style.width=(d/ORDER.length*100)+'%';
+  document.getElementById('progressText').textContent='Пройдено '+d+' из '+ORDER.length+' уроков';
+}
+
+/* ================= квизы ================= */
+function wireQuiz(qEl){
+  qEl.querySelectorAll('button.opt').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(qEl.classList.contains('passed')) return;
+      if(b.dataset.x==='1'){
+        qEl.querySelectorAll('button.opt').forEach(function(x){x.disabled=false;});
+        b.classList.add('correct'); qEl.classList.add('answered','passed'); qEl.classList.remove('failed');
+        refreshReady();
+      } else {
+        b.classList.add('wrong'); qEl.classList.add('answered','failed');
+      }
+    });
+  });
+  var rt=qEl.querySelector('.retry');
+  if(rt) rt.addEventListener('click',function(){
+    qEl.classList.remove('answered','failed');
+    qEl.querySelectorAll('button.opt').forEach(function(x){ x.classList.remove('correct','wrong'); });
+  });
+}
+document.querySelectorAll('.q').forEach(wireQuiz);
+
+/* готовность урока к завершению */
+function moduleReady(id){
+  var el=document.getElementById(id); if(!el) return false;
+  var qs=el.querySelectorAll('.q');
+  for(var i=0;i<qs.length;i++){ if(!qs[i].classList.contains('passed')) return false; }
+  if(WT[id]){ if(!(HANDS[WT[id]] && HANDS[WT[id]].done)) return false; }
+  return true;
+}
+function refreshReady(){
+  ORDER.forEach(function(id){
+    var btn=document.querySelector('.completeBtn[data-m="'+id+'"]');
+    if(!btn) return;
+    if(st.done[id]){ btn.disabled=false; btn.classList.add('done'); btn.textContent = (id==='l55'?'✓ Курс пройден 🎉':'✓ Урок пройден'); return; }
+    btn.disabled=!moduleReady(id);
+  });
+}
+document.querySelectorAll('.completeBtn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var id=btn.dataset.m;
+    if(btn.disabled) return;
+    st.done[id]=true; save();
+    btn.classList.add('done'); btn.textContent=(id==='l55'?'✓ Курс пройден 🎉':'✓ Урок пройден');
+    renderNav();
+    // автопереход к следующему уроку
+    var i=ORDER.indexOf(id);
+    if(i>=0 && i<ORDER.length-1){ setTimeout(function(){ show(ORDER[i+1]); },500); }
+    else { renderNav(); }
+  });
+});
+
+/* разблокировать всё */
+document.getElementById('unlockAll').addEventListener('click',function(){
+  st.unlockAll=!st.unlockAll; save(); renderNav();
+  this.textContent=st.unlockAll?'✓ все уровни открыты (кликни чтобы вернуть гейты)':'открыть все уровни без гейтов';
+});
+
+/* стрелки навигации */
+document.getElementById('prevMod').onclick=function(){
+  var all=ORDER.concat(ALWAYS); var i=all.indexOf(cur);
+  for(var k=i-1;k>=0;k--){ if(isUnlocked(all[k])){ show(all[k]); return; } }
+};
+document.getElementById('nextMod').onclick=function(){
+  var all=ORDER.concat(ALWAYS); var i=all.indexOf(cur);
+  for(var k=i+1;k<all.length;k++){ if(isUnlocked(all[k])){ show(all[k]); return; } }
+};
+
+/* ================= тренажёр диапазонов ================= */
+var R='AKQJT98765432';
+function parseRange(list){
+  var set={};
+  list.split(',').forEach(function(t){
+    t=t.trim(); var plus=t.slice(-1)==='+'; if(plus)t=t.slice(0,-1);
+    if(t.length===2 && t[0]===t[1]){
+      var i=R.indexOf(t[0]);
+      if(plus){ for(var k=0;k<=i;k++) set[R[k]+R[k]]=1; } else set[t]=1;
+    } else {
+      var a=t[0],b=t[1],s=t[2],ai=R.indexOf(a),bi=R.indexOf(b);
+      if(plus){ for(var k2=bi;k2>ai;k2--) set[a+R[k2]+s]=1; } else set[a+b+s]=1;
+    }
+  });
+  return set;
+}
+var ranges={
+ UTG:{r:'77+, ATs+, A5s, KTs+, QTs+, JTs, T9s, 98s, AJo+, KQo',pct:'≈17%',note:'Самый узкий диапазон — все решают после тебя.'},
+ HJ:{r:'55+, A9s+, A5s, KTs+, QTs+, JTs, T9s, 98s, 87s, ATo+, KJo+',pct:'≈20%',note:'Чуть шире: средние пары и бродвеи.'},
+ CO:{r:'22+, A2s+, K9s+, Q9s+, J9s+, T8s+, 97s+, 87s, 76s, A9o+, KTo+, QTo+',pct:'≈26%',note:'Поздняя позиция: все пары, все тузы одномастные.'},
+ BTN:{r:'22+, A2s+, K5s+, Q8s+, J8s+, T7s+, 96s+, 86s+, 75s+, 65s, 54s, A2o+, K9o+, Q9o+, J9o+, T9o',pct:'≈44%',note:'Лучшая позиция — почти половина рук прибыльна.'},
+ SB:{r:'22+, A2s+, K7s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 76s, 65s, A4o+, K9o+, Q9o+, JTo',pct:'≈42%',note:'Рейз-или-фолд. Коллы из SB — лик.'}
+};
+var grid=document.getElementById('rangeGrid'); var cells=[];
+if(grid){
+  for(var i=0;i<13;i++) for(var j=0;j<13;j++){
+    var d=document.createElement('div'); var h;
+    if(i===j){ h=R[i]+R[i]; d.classList.add('pair'); }
+    else if(j>i) h=R[i]+R[j]+'s';
+    else h=R[j]+R[i]+'o';
+    d.textContent=h; d.dataset.h=h; grid.appendChild(d); cells.push(d);
+  }
+  var showRange=function(pos){
+    var rg=ranges[pos]; var set=parseRange(rg.r);
+    cells.forEach(function(c){ c.classList.toggle('in',!!set[c.dataset.h]); });
+    document.getElementById('rangeInfo').innerHTML='<b>'+pos+'</b> · открытие '+rg.pct+' рук · '+rg.note;
+    document.querySelectorAll('#posBtns button').forEach(function(b){ b.classList.toggle('active',b.dataset.pos===pos); });
+  };
+  document.querySelectorAll('#posBtns button').forEach(function(b){ b.addEventListener('click',function(){ showRange(b.dataset.pos); }); });
+  showRange('UTG');
+}
+
+/* ================= калькулятор дисперсии ================= */
+function calc(){
+  var out=document.getElementById('calcOut'); if(!out) return;
+  var wr=+document.getElementById('cWr').value||0;
+  var bi=+document.getElementById('cBr').value||0;
+  var sd=+document.getElementById('cSd').value||90;
+  var br=bi*100;
+  if(wr<=0){ out.innerHTML='<div class="warn">При нулевом/минусовом винрейте разорение — вопрос времени: RoR = 100%. Сначала винрейт, потом объёмы.</div>'; return; }
+  var ror=Math.exp(-2*wr*br/(sd*sd));
+  var ds=function(D){ return Math.exp(-2*wr*D*100/(sd*sd)); };
+  var noise=(2*sd/Math.sqrt(30000/100)).toFixed(1);
+  out.innerHTML=
+    '<span class="stat"><span class="v">'+(ror*100).toFixed(1)+'%</span><br><span class="l">риск разорения</span></span>'+
+    '<span class="stat"><span class="v">'+(ds(10)*100).toFixed(0)+'%</span><br><span class="l">даунсвинг ≥10 бай-инов</span></span>'+
+    '<span class="stat"><span class="v">'+(ds(20)*100).toFixed(0)+'%</span><br><span class="l">≥20 бай-инов</span></span>'+
+    '<span class="stat"><span class="v">±'+noise+'</span><br><span class="l">шум винрейта на 30k рук (2σ)</span></span>'+
+    (ror>0.05?'<div class="warn">RoR выше 5% — по консенсусу мало для игры «на свои». Добавь бай-инов или спустись лимитом.</div>':'<div class="tip">RoR ниже 5% — банкролл соответствует про-стандарту для этого винрейта.</div>');
+}
+['cWr','cBr','cSd'].forEach(function(id){ var e=document.getElementById(id); if(e) e.addEventListener('input',calc); });
+calc();
+
+/* ================= флеш-карты ================= */
+var cards=[
+ ['Два способа выиграть банк','Показать лучшую комбинацию на вскрытии ИЛИ заставить всех сдаться'],
+ ['Правило 4 и 2','Флоп: ауты×4 ≈ эквити %. Тёрн: ауты×2'],
+ ['Флеш-дро на флопе','9 аутов ≈ 36% эквити'],
+ ['Порог колла при ставке в полбанка','25% (колл 50 за банк 200)'],
+ ['Лучшая позиция и почему','Баттон — ходит последним постфлоп, максимум информации'],
+ ['Самая дорогая ошибка новичка','Играть слишком много рук. «Играй туже»'],
+ ['Против «телефона» (calling station)','Не блефовать, ставить толсто на ценность'],
+ ['GTO или эксплойт новичку','Сначала эксплойт: слабое поле не наказывает отклонения'],
+ ['Банкролл профи для кэша','40–50+ бай-инов (расчётно ~67)'],
+ ['Даунсвинг 20 бай-инов при 2ББ/100','~50% за карьеру — норма, не сигнал'],
+ ['Учёба : игра для новичка','3 : 1 в пользу учёбы'],
+ ['Первый шаг разбора руки','Записать руку целиком до анализа'],
+ ['Плохая игра или невезение?','Был фаворитом на олл-ине → невезение. Повторяющийся спот → лик'],
+ ['7 типов тильта — чей','Джаред Тендлер. Тушить: Injecting Logic'],
+ ['Автор Inchworm (расти полом)','Томми Анджело — НЕ Тендлер'],
+ ['Доля игроков в плюсе после рейка','7,5–9% на NL10–NL100'],
+ ['Рейкбек в доходе лоу-стейкс профи','25–50% всего заработка'],
+ ['ICM, главный вывод','Терять фишки болезненнее, чем выигрывать равное'],
+ ['Пуш-фолд зона','≤15 ББ: только олл-ин или фолд'],
+ ['Онлайн-покер из Польши','Легального нет; лайв-база — Чехия (Rozvadov/Прага)'],
+ ['Кейс Гуса Хансена','−$20 млн: провал table selection, талант не спас'],
+ ['Твой exit-критерий','12 мес без плюса после рейка → стоп']
+];
+var fi=0,flip=false,fc=document.getElementById('flashCard');
+function rc(){ if(!fc) return; fc.textContent=flip?cards[fi][1]:cards[fi][0]; fc.classList.toggle('back',flip);
+  document.getElementById('flashCount').textContent=(fi+1)+' / '+cards.length+(flip?' · ответ':' · вопрос'); }
+if(fc){
+  fc.onclick=function(){ flip=!flip; rc(); };
+  document.getElementById('fFlip').onclick=fc.onclick;
+  document.getElementById('fNext').onclick=function(){ fi=(fi+1)%cards.length; flip=false; rc(); };
+  document.getElementById('fPrev').onclick=function(){ fi=(fi-1+cards.length)%cards.length; flip=false; rc(); };
+  rc();
+}
+
+/* ================= старт ================= */
+Object.keys(WT).forEach(function(l){ initWalkthrough(WT[l]); });
+if(st.unlockAll){ document.getElementById('unlockAll').textContent='✓ все уровни открыты (кликни чтобы вернуть гейты)'; }
+renderNav();
+if(!isUnlocked(cur)) cur='l11';
+show(cur);
+</script>
+</body>
+</html>
